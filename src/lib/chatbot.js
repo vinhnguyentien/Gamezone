@@ -1,6 +1,7 @@
 // "Bộ não" của chatbot: hiểu câu hỏi bằng từ khóa và trả lời.
 // Không dùng AI nên không cần API key, chạy hoàn toàn trên trình duyệt.
 import { CATEGORIES } from "./categories";
+import { CONTACT } from "./contact";
 import { formatPrice } from "./format";
 
 /** Bỏ dấu tiếng Việt, chữ thường, để so khớp từ khóa dễ hơn. */
@@ -97,22 +98,41 @@ export function reply(message, products, user) {
   if (has(t, ["ship", "giao hang", "van chuyen", "phi giao", "bao lau", "khi nao nhan"])) {
     return {
       text:
-        "🚚 Giao nhanh 2 giờ trong nội thành, 2–4 ngày với tỉnh khác.\n" +
+        "🚚 Giao nhanh 2 giờ trong nội thành, 1–4 ngày với tỉnh khác.\n" +
         "Phí ship 30.000đ, MIỄN PHÍ cho đơn từ 2.000.000đ.",
+      links: [{ href: "/chinh-sach/thanh-toan-van-chuyen", label: "Chính sách thanh toán và vận chuyển" }],
     };
   }
-  if (has(t, ["bao hanh", "doi tra", "loi", "hong", "sua"])) {
+  if (has(t, ["doi tra", "tra hang", "hoan tien", "doi hang", "doi y"])) {
     return {
       text:
-        "🛡️ Hàng mới bảo hành chính hãng 12–36 tháng tùy sản phẩm (ghi trong thông số).\n" +
-        "Máy đã qua sử dụng bảo hành 3 tháng. Lỗi do nhà sản xuất được đổi mới trong 7 ngày.",
+        "🔁 Lỗi do nhà sản xuất: 1 đổi 1 miễn phí trong 15 ngày đầu.\n" +
+        "Đổi ý khi hàng còn nguyên seal: trả hàng trong 7 ngày (trừ 10% giá trị). Đĩa game đã bóc seal không áp dụng đổi trả.",
+      links: [{ href: "/chinh-sach/doi-tra", label: "Chính sách đổi trả và hoàn tiền" }],
+    };
+  }
+  if (has(t, ["bao hanh", "loi", "hong", "sua", "sua chua", "ve sinh", "drift", "troi"])) {
+    return {
+      text:
+        "🛡️ Bảo hành: PC lắp sẵn 36 tháng, laptop 12–24 tháng, máy chơi game 12 tháng, phụ kiện 6–12 tháng, máy cũ 3 tháng.\n" +
+        "Có nhận sửa chữa, vệ sinh máy; kiểm tra lỗi miễn phí, báo giá trước khi sửa.",
+      links: [{ href: "/chinh-sach/bao-hanh-sua-chua", label: "Chính sách bảo hành và sửa chữa" }],
     };
   }
   if (has(t, ["tra gop", "gop", "tra truoc"])) {
-    return { text: "💳 GameZone hỗ trợ trả góp 0% qua thẻ tín dụng cho đơn từ 3 triệu, kỳ hạn 6–12 tháng." };
+    return { text: "💳 Cửa hàng hỗ trợ trả góp 0% qua thẻ tín dụng cho đơn từ 3 triệu, kỳ hạn 6–12 tháng." };
   }
-  if (has(t, ["thanh toan", "chuyen khoan", "cod", "tien mat"])) {
-    return { text: "Bạn có thể thanh toán khi nhận hàng (COD) hoặc chuyển khoản ngân hàng. Chọn ở bước Thanh toán nhé." };
+  if (has(t, ["thanh toan", "chuyen khoan", "cod", "tien mat", "vnpay"])) {
+    return {
+      text: "Bạn có thể thanh toán khi nhận hàng (COD), chuyển khoản ngân hàng hoặc thanh toán online qua VNPay. Chọn ở bước Thanh toán nhé.",
+      links: [{ href: "/chinh-sach/thanh-toan-van-chuyen", label: "Xem chi tiết" }],
+    };
+  }
+  if (has(t, ["chinh sach", "mua hang", "dat hang the nao", "huy don"])) {
+    return {
+      text: "Bạn xem đầy đủ chính sách mua hàng, đổi trả, bảo hành và vận chuyển tại đây nhé.",
+      links: [{ href: "/chinh-sach", label: "Các chính sách của cửa hàng" }],
+    };
   }
   if (has(t, ["don hang", "kiem tra don", "don cua", "theo doi"])) {
     return {
@@ -123,8 +143,8 @@ export function reply(message, products, user) {
   if (has(t, ["lien he", "hotline", "sdt", "so dien thoai", "dia chi", "cua hang o dau", "gio mo cua", "nhan vien", "tu van vien"])) {
     return {
       text:
-        "📞 Hotline: 1900 0000 (ví dụ) – 8:00 đến 21:00 mỗi ngày.\n" +
-        "📧 Email: hotro@gamezone.vn (ví dụ).",
+        `📞 Hotline: ${CONTACT.phoneDisplay} – ${CONTACT.hours}.\n` +
+        `📧 Email: ${CONTACT.email}`,
     };
   }
 
@@ -169,7 +189,7 @@ export function reply(message, products, user) {
   return {
     text:
       "Xin lỗi, mình chưa hiểu ý bạn 😅 Bạn thử hỏi kiểu: \"laptop dưới 25 triệu\", \"có Xbox không\", " +
-      "\"phí ship\"… hoặc gọi hotline 1900 0000 để được tư vấn trực tiếp nhé.",
+      "\"phí ship\"… hoặc gọi hotline " + CONTACT.phoneDisplay + " để được tư vấn trực tiếp nhé.",
     quick: QUICK_REPLIES,
   };
 }

@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import OrderCard from "@/components/OrderCard";
 import ProductImage from "@/components/ProductImage";
@@ -120,6 +120,31 @@ function ProductsAdmin() {
   const [form, setForm] = useState(null); // null = đóng form
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [sort, setSort] = useState("default");
+  const [search, setSearch] = useState("");
+  const [catFilter, setCatFilter] = useState("all");
+
+  // Lọc + sắp xếp danh sách sản phẩm trong bảng quản trị
+  const shown = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    const list = products.filter(
+      (p) =>
+        (catFilter === "all" || p.category === catFilter) &&
+        (!term || `${p.name} ${p.brand} ${p.id}`.toLowerCase().includes(term))
+    );
+    const byName = (a, b) => a.name.localeCompare(b.name, "vi");
+    const sorters = {
+      "name-asc": byName,
+      "name-desc": (a, b) => byName(b, a),
+      "stock-asc": (a, b) => (a.stock ?? 0) - (b.stock ?? 0) || byName(a, b),
+      "stock-desc": (a, b) => (b.stock ?? 0) - (a.stock ?? 0) || byName(a, b),
+    };
+    return sorters[sort] ? [...list].sort(sorters[sort]) : list;
+  }, [products, sort, search, catFilter]);
+
+  // Bấm tiêu đề cột: lần 1 tăng dần, lần 2 giảm dần
+  const toggleSort = (field) => setSort((s) => (s === `${field}-asc` ? `${field}-desc` : `${field}-asc`));
+  const arrow = (field) => (sort === `${field}-asc` ? " ▲" : sort === `${field}-desc` ? " ▼" : "");
 
   async function onSave(e) {
     e.preventDefault();
@@ -244,14 +269,41 @@ function ProductsAdmin() {
         </form>
       )}
 
+      <div className="flex flex-wrap items-center gap-3">
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Tìm theo tên, hãng, mã sản phẩm..."
+          className="input max-w-xs"
+        />
+        <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)} className="input w-auto">
+          <option value="all">Tất cả danh mục</option>
+          {CATEGORIES.map((c) => (
+            <option key={c.slug} value={c.slug}>{c.name}</option>
+          ))}
+        </select>
+        <select value={sort} onChange={(e) => setSort(e.target.value)} className="input w-auto" aria-label="Sắp xếp">
+          <option value="default">Sắp xếp: mặc định</option>
+          <option value="name-asc">Tên A → Z</option>
+          <option value="name-desc">Tên Z → A</option>
+          <option value="stock-asc">Tồn kho: ít → nhiều</option>
+          <option value="stock-desc">Tồn kho: nhiều → ít</option>
+        </select>
+        <span className="muted text-sm">{shown.length} / {products.length} sản phẩm</span>
+      </div>
+
       <div className="card overflow-x-auto">
         <table className="w-full min-w-[720px] text-sm">
           <thead className="border-b-2 border-gray-100 text-left">
             <tr>
-              <th className="p-3">Sản phẩm</th>
+              <th className="p-3">
+                <button onClick={() => toggleSort("name")} className="font-bold hover:text-brand">Sản phẩm{arrow("name")}</button>
+              </th>
               <th className="p-3">Danh mục</th>
               <th className="p-3 text-right">Giá</th>
-              <th className="p-3 text-right">Tồn kho</th>
+              <th className="p-3 text-right">
+                <button onClick={() => toggleSort("stock")} className="font-bold hover:text-brand">Tồn kho{arrow("stock")}</button>
+              </th>
               <th className="p-3"></th>
             </tr>
           </thead>
@@ -260,14 +312,14 @@ function ProductsAdmin() {
               <tr>
                 <td colSpan={5} className="p-6 text-center">Đang tải...</td>
               </tr>
-            ) : products.length === 0 ? (
+            ) : shown.length === 0 ? (
               <tr>
                 <td colSpan={5} className="p-6 text-center">
-                  Chưa có sản phẩm. Bấm “Nạp dữ liệu mẫu” để thêm nhanh.
+                  {products.length === 0 ? "Chưa có sản phẩm. Bấm “Nạp dữ liệu mẫu” để thêm nhanh." : "Không có sản phẩm phù hợp bộ lọc."}
                 </td>
               </tr>
             ) : (
-              products.map((p) => (
+              shown.map((p) => (
                 <tr key={p.id} className="border-b-2 border-gray-100 last:border-0">
                   <td className="p-3">
                     <div className="flex items-center gap-3">

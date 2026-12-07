@@ -1,10 +1,12 @@
 ﻿import Link from "next/link";
 import { CATEGORIES } from "@/lib/categories";
+import { CONTACT } from "@/lib/contact";
+import { POLICIES } from "@/lib/policies";
 
 export default function Footer() {
   return (
     <footer className="mt-16 bg-gray-900 text-gray-300">
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-3">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <p className="text-xl font-black tracking-tight text-white">
             GAME<span className="text-brand">ZONE</span>
@@ -26,11 +28,33 @@ export default function Footer() {
           </ul>
         </div>
         <div>
+          <p className="text-sm font-bold uppercase tracking-wider text-white">Chính sách</p>
+          <ul className="mt-3 space-y-1.5 text-sm">
+            {POLICIES.map((p) => (
+              <li key={p.slug}>
+                <Link href={`/chinh-sach/${p.slug}`} className="hover:text-brand">
+                  {p.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
           <p className="text-sm font-bold uppercase tracking-wider text-white">Liên hệ</p>
           <ul className="mt-3 space-y-1.5 text-sm">
-            <li>Hotline: 1900 0000 (ví dụ)</li>
-            <li>Email: hotro@gamezone.vn (ví dụ)</li>
-            <li>Giờ mở cửa: 8:00 – 21:00</li>
+            <li>
+              Hotline:{" "}
+              <a href={`tel:${CONTACT.phone}`} className="font-semibold text-white hover:text-brand">
+                {CONTACT.phoneDisplay}
+              </a>
+            </li>
+            <li>
+              Email:{" "}
+              <a href={`mailto:${CONTACT.email}`} className="font-semibold text-white hover:text-brand">
+                {CONTACT.email}
+              </a>
+            </li>
+            <li>Giờ mở cửa: {CONTACT.hours}</li>
           </ul>
         </div>
       </div>

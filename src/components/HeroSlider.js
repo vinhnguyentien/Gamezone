@@ -4,9 +4,16 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { bannerImages } from "@/lib/imageCredits";
 
-// 5 banner: PC, PS5, tay cầm, Dragon Ball Z: Kakarot, Elden Ring.
+// 6 banner: Đồ bán chạy nhất của tháng, PC, PS5, tay cầm, Dragon Ball Z: Kakarot, Elden Ring.
 // mode "cover": ảnh phủ kín nền; mode "contain": ảnh nằm bên phải, nền là chính ảnh đó làm mờ.
 const SLIDES = [
+  {
+    // Slide "Đồ bán chạy nhất của tháng": đổi sản phẩm bằng cách sửa img, title, text, href bên dưới
+    img: bannerImages.bestSeller, mode: "contain", badge: "🔥 Đồ bán chạy nhất của tháng",
+    title: "Nintendo Switch 2",
+    text: "Máy chơi game được mua nhiều nhất tháng này: màn hình 7.9 inch 120Hz, chơi 4K khi gắn dock, 256GB bộ nhớ, chơi cùng bạn bè với Joy-Con 2.",
+    href: "/products/switch-2", cta: "Mua ngay – 12.990.000đ",
+  },
   {
     img: bannerImages.pc, mode: "cover", badge: "PC Gaming lắp sẵn",
     title: "Nâng tầm trải nghiệm gaming",

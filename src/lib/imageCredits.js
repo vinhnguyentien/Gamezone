@@ -263,6 +263,67 @@ export const imageCredits = {
   },
 };
 
+// ---- Đợt bổ sung: 4 PC, 4 laptop, 4 đĩa game, 2 phụ kiện ----
+const CC_BY_SA_3 = { license: "CC BY-SA 3.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/" };
+Object.assign(imageCredits, {
+  "pc-gz-titan": {
+    url: thumb("3/36/Gamingrig.JPG/960px-Gamingrig.JPG"),
+    page: file("Gamingrig.JPG"), author: "Lukealderton", ...CC_BY_SA_3,
+  },
+  "pc-gz-setup": {
+    url: thumb("3/31/Gaming_PC-Setup_-_Astaroth-_The_Completed_System.jpg/960px-Gaming_PC-Setup_-_Astaroth-_The_Completed_System.jpg"),
+    page: file("Gaming_PC-Setup_-_Astaroth-_The_Completed_System.jpg"), author: "Brian Wong", ...CC_BY_SA_2,
+  },
+  "pc-gz-phantom": {
+    url: thumb("7/76/Gaming-PC_20240426_HOF2520-HDR_RAW-Export.png/960px-Gaming-PC_20240426_HOF2520-HDR_RAW-Export.png"),
+    page: file("Gaming-PC_20240426_HOF2520-HDR_RAW-Export.png"), author: "PantheraLeo1359531", ...CC_BY_4,
+  },
+  "pc-gz-classic": {
+    url: thumb("a/a6/Flightline_custom_Art_Deco_PC_Casemod.jpg/960px-Flightline_custom_Art_Deco_PC_Casemod.jpg"),
+    page: file("Flightline_custom_Art_Deco_PC_Casemod.jpg"), author: "Intel Free Press", ...CC_BY_SA_2,
+  },
+  "laptop-acer-nitro-5": {
+    url: thumb("8/83/Acer_Nitro_5.jpg/960px-Acer_Nitro_5.jpg"),
+    page: file("Acer_Nitro_5.jpg"), author: "AnVuong1222004", ...CC_BY_SA_4,
+  },
+  "laptop-legion-y7000p": {
+    url: thumb("7/7d/Lenovo_Legion_Y7000P_Eclipse_Gray_Laptop.jpg/960px-Lenovo_Legion_Y7000P_Eclipse_Gray_Laptop.jpg"),
+    page: file("Lenovo_Legion_Y7000P_Eclipse_Gray_Laptop.jpg"), author: "HuangWending18072009", ...CC0,
+  },
+  "laptop-msi-gf63": {
+    url: thumb("5/51/MSI_Thin_GF63_12UC-667_HOF2207-HDR_RAW-Export.png/960px-MSI_Thin_GF63_12UC-667_HOF2207-HDR_RAW-Export.png"),
+    page: file("MSI_Thin_GF63_12UC-667_HOF2207-HDR_RAW-Export.png"), author: "PantheraLeo1359531", ...CC_BY_4,
+  },
+  "laptop-dell-7559-used": {
+    url: thumb("f/f6/Dell_Inspiron_15_7000_%287559%29_%281%29.jpg/960px-Dell_Inspiron_15_7000_%287559%29_%281%29.jpg"),
+    page: file("Dell_Inspiron_15_7000_(7559)_(1).jpg"), author: "NOAA National Severe Storms Laboratory", ...PD,
+  },
+  "game-spiderman-2": {
+    url: "https://upload.wikimedia.org/wikipedia/en/0/0f/SpiderMan2PS5BoxArt.jpeg",
+    page: enFile("SpiderMan2PS5BoxArt.jpeg"), author: "© Insomniac Games / Sony Interactive Entertainment", ...FAIR_USE,
+  },
+  "game-ff7-rebirth": {
+    url: "https://upload.wikimedia.org/wikipedia/en/7/75/Boxart_for_Final_Fantasy_VII_Rebirth.png",
+    page: enFile("Boxart_for_Final_Fantasy_VII_Rebirth.png"), author: "© Square Enix", ...FAIR_USE,
+  },
+  "game-tekken-8": {
+    url: "https://upload.wikimedia.org/wikipedia/en/b/b4/Tekken_8_cover_art.jpg",
+    page: enFile("Tekken_8_cover_art.jpg"), author: "© Bandai Namco Entertainment", ...FAIR_USE,
+  },
+  "game-gran-turismo-7": {
+    url: "https://upload.wikimedia.org/wikipedia/en/1/14/Gran_Turismo_7_cover_art.jpg",
+    page: enFile("Gran_Turismo_7_cover_art.jpg"), author: "© Polyphony Digital / Sony Interactive Entertainment", ...FAIR_USE,
+  },
+  "mouse-g502-hero": {
+    url: thumb("4/42/G502_Hero.jpg/960px-G502_Hero.jpg"),
+    page: file("G502_Hero.jpg"), author: "Spiileer", ...CC0,
+  },
+  "joycon-2": {
+    url: thumb("d/d0/Nintendo_Switch_2_Joy-Con_2_Blue_and_Orange.jpg/960px-Nintendo_Switch_2_Joy-Con_2_Blue_and_Orange.jpg"),
+    page: file("Nintendo_Switch_2_Joy-Con_2_Blue_and_Orange.jpg"), author: "Crisco 1492", ...CC_BY_SA_4,
+  },
+});
+
 /** Ảnh cho banner trang chủ (kèm nguồn). */
 export const bannerImages = {
   pc: imageCredits["pc-gz-starter"],
@@ -275,4 +336,5 @@ export const bannerImages = {
   controller: imageCredits["dualsense"],
   kakarot: imageCredits["game-dbz-kakarot"],
   elden: imageCredits["game-elden-ring"],
+  bestSeller: imageCredits["switch-2"],
 };
