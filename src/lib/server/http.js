@@ -1,5 +1,6 @@
 // Tiện ích cho API route: trả JSON, xác thực người dùng bằng Firebase ID token.
-import { ADMIN_EMAILS, adminAuth, isAdminConfigured } from "./firebaseAdmin";
+import { ADMIN_EMAILS, isAdminConfigured } from "./firebaseAdmin";
+import { verifyIdToken } from "./verifyToken";
 
 export class HttpError extends Error {
   constructor(status, message) {
@@ -34,7 +35,7 @@ export async function requireUser(request) {
   const token = header.startsWith("Bearer ") ? header.slice(7) : null;
   if (!token) throw new HttpError(401, "Bạn cần đăng nhập.");
   try {
-    const decoded = await adminAuth().verifyIdToken(token);
+    const decoded = await verifyIdToken(token);
     return {
       uid: decoded.uid,
       email: decoded.email ?? "",
