@@ -4,13 +4,11 @@ import Link from "next/link";
 import ProductImage from "@/components/ProductImage";
 import { useCart } from "@/context/CartContext";
 import { formatPrice } from "@/lib/format";
-
-const SHIPPING_FREE_FROM = 2_000_000;
-const SHIPPING_FEE = 30_000;
+import { SHIPPING_FREE_FROM, shippingFor } from "@/lib/shop";
 
 export default function CartPage() {
   const { items, loaded, total, updateQty, removeItem } = useCart();
-  const shipping = total >= SHIPPING_FREE_FROM || total === 0 ? 0 : SHIPPING_FEE;
+  const shipping = shippingFor(total);
 
   if (!loaded) return <p className="p-10 text-center">Đang tải...</p>;
 

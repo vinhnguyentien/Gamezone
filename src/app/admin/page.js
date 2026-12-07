@@ -16,6 +16,9 @@ import {
 } from "@/lib/store";
 import { useProducts } from "@/lib/useProducts";
 import { sampleProducts } from "@/lib/sampleProducts";
+import { LOW_STOCK } from "@/lib/shop";
+import CustomersAdmin from "./CustomersAdmin";
+import ReportsAdmin from "./ReportsAdmin";
 
 export default function AdminPage() {
   const { user, isAdmin, loading } = useAuth();
@@ -39,10 +42,12 @@ export default function AdminPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
       <h1 className="text-3xl font-extrabold">Trang quản trị</h1>
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         {[
           ["products", "📦 Sản phẩm"],
           ["orders", "🧾 Đơn hàng"],
+          ["reports", "📊 Báo cáo"],
+          ["customers", "👥 Khách hàng"],
         ].map(([key, label]) => (
           <button
             key={key}
@@ -53,7 +58,12 @@ export default function AdminPage() {
           </button>
         ))}
       </div>
-      <div className="mt-6">{tab === "products" ? <ProductsAdmin /> : <OrdersAdmin />}</div>
+      <div className="mt-6">
+        {tab === "products" && <ProductsAdmin />}
+        {tab === "orders" && <OrdersAdmin />}
+        {tab === "reports" && <ReportsAdmin />}
+        {tab === "customers" && <CustomersAdmin />}
+      </div>
     </div>
   );
 }
@@ -163,6 +173,16 @@ function ProductsAdmin() {
         {message && <p className="text-sm font-semibold">{message}</p>}
       </div>
 
+      {!loading && products.some((p) => p.stock <= LOW_STOCK) && (
+        <p className="rounded-xl bg-yellow-100 p-3 text-sm font-semibold text-yellow-800">
+          ⚠️ {products.filter((p) => p.stock <= LOW_STOCK).length} sản phẩm sắp hết hàng (còn {LOW_STOCK} cái trở xuống):{" "}
+          {products
+            .filter((p) => p.stock <= LOW_STOCK)
+            .map((p) => `${p.name} (${p.stock})`)
+            .join(", ")}
+        </p>
+      )}
+
       {error && <p className="card p-4 text-brand-dark">Lỗi: {error}</p>}
 
       {form && (
@@ -261,8 +281,13 @@ function ProductsAdmin() {
                   </td>
                   <td className="p-3">{getCategory(p.category).name}</td>
                   <td className="p-3 text-right font-semibold">{formatPrice(p.price)}</td>
-                  <td className={`p-3 text-right ${p.stock <= 0 ? "font-bold text-brand-dark" : ""}`}>
+                  <td className={`p-3 text-right ${p.stock <= LOW_STOCK ? "font-bold text-brand-dark" : ""}`}>
                     {p.stock}
+                    {p.stock <= LOW_STOCK && (
+                      <span className="ml-1 rounded bg-yellow-100 px-1.5 py-0.5 text-xs text-yellow-800">
+                        {p.stock <= 0 ? "Hết" : "Sắp hết"}
+                      </span>
+                    )}
                   </td>
                   <td className="whitespace-nowrap p-3 text-right">
                     <button onClick={() => setForm(toForm(p))} className="mr-3 font-semibold text-brand hover:underline">
@@ -303,11 +328,17 @@ function OrdersAdmin() {
   }, []);
 
   async function changeStatus(id, status) {
-    await updateOrderStatus(id, status);
-    setOrders((list) => list.map((o) => (o.id === id ? { ...o, status } : o)));
+    if (status === "cancelled" && !confirm("Hủy đơn này? Tồn kho sẽ được hoàn lại và không thể mở lại đơn.")) return;
+    setError("");
+    try {
+      await updateOrderStatus(id, status);
+      setOrders((list) => list.map((o) => (o.id === id ? { ...o, status } : o)));
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
-  if (error) return <p className="card p-4 text-brand-dark">Lỗi: {error}</p>;
+  if (error && !orders) return <p className="card p-4 text-brand-dark">Lỗi: {error}</p>;
   if (!orders) return <p>Đang tải...</p>;
 
   const shown = filter === "all" ? orders : orders.filter((o) => o.status === filter);
@@ -322,6 +353,8 @@ function OrdersAdmin() {
         <Stat label="Đơn chờ xác nhận" value={orders.filter((o) => o.status === "pending").length} />
         <Stat label="Doanh thu (đơn hoàn thành)" value={formatPrice(revenue)} />
       </div>
+
+      {error && <p className="rounded-xl bg-red-100 p-3 text-sm font-semibold text-red-800">Lỗi: {error}</p>}
 
       <div className="flex flex-wrap gap-2">
         <button onClick={() => setFilter("all")} className={filter === "all" ? "btn-primary" : "btn-outline"}>
@@ -343,6 +376,7 @@ function OrdersAdmin() {
               <span className="font-semibold">Khách: {o.email}</span>
               <select
                 value={o.status}
+                disabled={o.status === "cancelled"}
                 onChange={(e) => changeStatus(o.id, e.target.value)}
                 className="input ml-auto w-auto"
               >

@@ -6,10 +6,8 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
 import { formatPrice, PAYMENT_METHODS } from "@/lib/format";
-import { createOrder } from "@/lib/store";
-
-const SHIPPING_FREE_FROM = 2_000_000;
-const SHIPPING_FEE = 30_000;
+import { PHONE_RE, shippingFor } from "@/lib/shop";
+import { createOrder, createVnpayPayment, getProfile, getServerConfig, saveProfile } from "@/lib/store";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -22,6 +20,8 @@ export default function CheckoutPage() {
     note: "",
     paymentMethod: "cod",
   });
+  const [remember, setRemember] = useState(true);
+  const [vnpayOn, setVnpayOn] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [doneId, setDoneId] = useState(null);
@@ -31,33 +31,40 @@ export default function CheckoutPage() {
     if (!loading && !user) router.replace("/login?next=/checkout");
   }, [loading, user, router]);
 
-  const shipping = total >= SHIPPING_FREE_FROM ? 0 : SHIPPING_FEE;
+  // Tự điền SĐT, địa chỉ đã lưu; kiểm tra máy chủ có bật VNPay không
+  useEffect(() => {
+    if (!user) return;
+    getProfile(user.uid)
+      .then((p) => setForm((f) => ({ ...f, phone: f.phone || p.phone || "", address: f.address || p.address || "" })))
+      .catch(() => {});
+    getServerConfig().then((c) => setVnpayOn(Boolean(c.vnpay)));
+  }, [user]);
+
+  const shipping = shippingFor(total);
+  const methods = Object.entries(PAYMENT_METHODS).filter(([k]) => k !== "vnpay" || vnpayOn);
 
   async function onSubmit(e) {
     e.preventDefault();
     setError("");
-    if (!/^0\d{9}$/.test(form.phone.trim())) {
+    if (!PHONE_RE.test(form.phone.trim())) {
       setError("Số điện thoại phải gồm 10 chữ số, bắt đầu bằng 0.");
       return;
     }
     setSubmitting(true);
     try {
-      const id = await createOrder({
-        userId: user.uid,
-        email: user.email,
-        customer: {
-          name: (form.name ?? user.name).trim(),
-          phone: form.phone.trim(),
-          address: form.address.trim(),
-          note: form.note.trim(),
-        },
-        paymentMethod: form.paymentMethod,
-        items: items.map(({ id, name, price, qty }) => ({ id, name, price, qty })),
-        subtotal: total,
-        shipping,
-        total: total + shipping,
-      });
+      const customer = {
+        name: (form.name ?? user.name).trim(),
+        phone: form.phone.trim(),
+        address: form.address.trim(),
+        note: form.note.trim(),
+      };
+      const id = await createOrder({ user, items, customer, paymentMethod: form.paymentMethod });
+      if (remember) saveProfile(user.uid, customer).catch(() => {});
       clearCart();
+      if (form.paymentMethod === "vnpay") {
+        window.location.assign(await createVnpayPayment(id));
+        return;
+      }
       setDoneId(id);
     } catch (err) {
       setError("Không đặt được hàng: " + err.message);
@@ -113,12 +120,14 @@ export default function CheckoutPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label">Họ và tên</label>
-              <input required value={form.name ?? user.name} onChange={set("name")} className="input" />
+              <input required maxLength={80} value={form.name ?? user.name} onChange={set("name")} className="input" />
             </div>
             <div>
               <label className="label">Số điện thoại</label>
               <input
                 required
+                inputMode="numeric"
+                maxLength={10}
                 value={form.phone}
                 onChange={set("phone")}
                 placeholder="09xxxxxxxx"
@@ -130,6 +139,8 @@ export default function CheckoutPage() {
             <label className="label">Địa chỉ nhận hàng</label>
             <input
               required
+              minLength={10}
+              maxLength={250}
               value={form.address}
               onChange={set("address")}
               placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành"
@@ -138,12 +149,16 @@ export default function CheckoutPage() {
           </div>
           <div>
             <label className="label">Ghi chú (không bắt buộc)</label>
-            <textarea value={form.note} onChange={set("note")} rows={3} className="input" />
+            <textarea maxLength={500} value={form.note} onChange={set("note")} rows={3} className="input" />
           </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="accent-brand" />
+            Lưu số điện thoại và địa chỉ cho lần mua sau
+          </label>
 
           <h2 className="pt-2 text-xl font-bold">Phương thức thanh toán</h2>
           <div className="space-y-2">
-            {Object.entries(PAYMENT_METHODS).map(([value, label]) => (
+            {methods.map(([value, label]) => (
               <label
                 key={value}
                 className={`flex cursor-pointer items-center gap-3 rounded-lg border-2 p-3 ${
@@ -164,8 +179,14 @@ export default function CheckoutPage() {
           </div>
           {form.paymentMethod === "bank" && (
             <p className="rounded-lg border-2 border-gray-200 bg-gray-50 p-3 text-sm">
-              Sau khi đặt hàng, vui lòng chuyển khoản với nội dung là{" "}
-              <b>mã đơn hàng</b>. (Thông tin tài khoản do cửa hàng cung cấp.)
+              Sau khi đặt hàng, vui lòng chuyển khoản với nội dung là <b>mã đơn hàng</b>. (Đồ án thực tập –
+              không chuyển tiền thật.)
+            </p>
+          )}
+          {form.paymentMethod === "vnpay" && (
+            <p className="rounded-lg border-2 border-gray-200 bg-gray-50 p-3 text-sm">
+              Bạn sẽ được chuyển sang cổng <b>VNPay (môi trường thử nghiệm)</b> để thanh toán bằng thẻ test, không
+              mất tiền thật.
             </p>
           )}
         </div>
@@ -196,9 +217,10 @@ export default function CheckoutPage() {
             <span>Tổng cộng</span>
             <span className="text-price">{formatPrice(total + shipping)}</span>
           </div>
+          <p className="muted text-xs">Giá cuối cùng được máy chủ kiểm tra lại khi đặt hàng.</p>
           {error && <p className="text-sm font-semibold text-brand-dark">{error}</p>}
           <button disabled={submitting} className="btn-primary w-full">
-            {submitting ? "Đang đặt hàng..." : "Đặt hàng"}
+            {submitting ? "Đang xử lý..." : form.paymentMethod === "vnpay" ? "Đặt hàng và thanh toán" : "Đặt hàng"}
           </button>
         </aside>
       </form>

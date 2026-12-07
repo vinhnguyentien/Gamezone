@@ -34,6 +34,22 @@ Chưa cấu hình Firebase thì web chạy ở **chế độ demo**: dữ liệu
 6. Sao chép `.env.local.example` thành `.env.local` và điền các giá trị vào.
 7. Chạy lại `npm run dev`, đăng ký tài khoản bằng email quản trị, vào **Quản trị → Nạp dữ liệu mẫu**.
 
+## 2b. Khóa máy chủ (bắt buộc để đặt hàng) và VNPay (tùy chọn)
+
+Đặt hàng, hủy đơn, đổi trạng thái và thanh toán chạy trên **máy chủ** (`src/app/api/...`) bằng Firebase Admin SDK,
+để khách không sửa được giá hay tồn kho. Trình duyệt chỉ được **đọc** đơn hàng (xem `firestore.rules`).
+
+1. Firebase Console → **Project settings → Service accounts → Generate new private key** → tải file JSON.
+2. Lấy `client_email` và `private_key` trong file đó, điền vào `FIREBASE_CLIENT_EMAIL` và `FIREBASE_PRIVATE_KEY`
+   (trong `.env.local` khi chạy máy, và trong Environment Variables của Vercel). **Không** đưa file JSON lên GitHub.
+3. (Tùy chọn) VNPay sandbox: đăng ký miễn phí tại https://sandbox.vnpayment.vn/devreg/ → điền `VNPAY_TMN_CODE`,
+   `VNPAY_HASH_SECRET`. Trong trang quản lý merchant sandbox, đặt **IPN URL** là
+   `https://<tên-miền-của-bạn>/api/vnpay/ipn`. Thẻ test: xem trang hướng dẫn của VNPay sandbox.
+4. Dán lại `firestore.rules` mới vào Firestore → Rules → Publish.
+
+Bảo mật: mật khẩu do Firebase Authentication quản lý (web không lưu mật khẩu); các khóa bí mật không có tiền tố
+`NEXT_PUBLIC_` nên chỉ máy chủ đọc được; thanh toán VNPay được ký và kiểm tra bằng HMAC-SHA512.
+
 ## 3. Đưa lên Vercel
 
 1. Đẩy code lên GitHub (file `.env.local` không bị đẩy lên – đã có trong `.gitignore`).

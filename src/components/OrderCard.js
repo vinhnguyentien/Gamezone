@@ -1,7 +1,9 @@
-﻿import { formatDate, formatPrice, ORDER_STATUS, PAYMENT_METHODS } from "@/lib/format";
+﻿import { formatDate, formatPrice, ORDER_STATUS, PAYMENT_METHODS, PAYMENT_STATUS } from "@/lib/format";
 
 export default function OrderCard({ order, children }) {
   const status = ORDER_STATUS[order.status] ?? ORDER_STATUS.pending;
+  const showPayment = order.paymentMethod === "vnpay" || order.paymentStatus === "paid";
+  const pay = PAYMENT_STATUS[order.paymentStatus] ?? PAYMENT_STATUS.unpaid;
   return (
     <div className="card p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -9,9 +11,12 @@ export default function OrderCard({ order, children }) {
           <p className="font-bold">Đơn #{order.id}</p>
           <p className="muted text-xs">{formatDate(order.createdAt)}</p>
         </div>
-        <span className={`rounded-full border-2 border-white px-3 py-1 text-xs font-bold ${status.color}`}>
-          {status.label}
-        </span>
+        <div className="flex flex-wrap gap-2">
+          {showPayment && (
+            <span className={`rounded-full px-3 py-1 text-xs font-bold ${pay.color}`}>{pay.label}</span>
+          )}
+          <span className={`rounded-full px-3 py-1 text-xs font-bold ${status.color}`}>{status.label}</span>
+        </div>
       </div>
       <ul className="mt-3 space-y-1 border-t-2 border-gray-100 pt-3 text-sm">
         {order.items.map((i) => (
@@ -29,9 +34,13 @@ export default function OrderCard({ order, children }) {
             {order.customer.name} · {order.customer.phone}
           </p>
           <p>{order.customer.address}</p>
+          {order.customer.note && <p>Ghi chú: {order.customer.note}</p>}
           <p>{PAYMENT_METHODS[order.paymentMethod]}</p>
         </div>
-        <p className="text-lg font-extrabold text-price">{formatPrice(order.total)}</p>
+        <div className="text-right">
+          {order.shipping > 0 && <p className="muted text-xs">Gồm phí ship {formatPrice(order.shipping)}</p>}
+          <p className="text-lg font-extrabold text-price">{formatPrice(order.total)}</p>
+        </div>
       </div>
       {children}
     </div>

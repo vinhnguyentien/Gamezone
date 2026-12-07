@@ -9,12 +9,12 @@ import {
   getDocs,
   query,
   setDoc,
-  updateDoc,
   where,
   writeBatch,
 } from "firebase/firestore";
-import { db, isFirebaseEnabled } from "./firebase";
+import { auth, db, isFirebaseEnabled } from "./firebase";
 import { sampleProducts } from "./sampleProducts";
+import { shippingFor } from "./shop";
 
 const LS_PRODUCTS = "gz_products";
 const LS_ORDERS = "gz_orders";
@@ -116,21 +116,80 @@ export async function seedProducts() {
 
 /* ===================== ĐƠN HÀNG ===================== */
 
-export async function createOrder(order) {
-  const data = { ...order, status: "pending", createdAt: Date.now() };
-  if (isFirebaseEnabled) {
-    const ref = await addDoc(collection(db, "orders"), data);
-    return ref.id;
-  }
-  const created = { id: newId("dh"), ...data };
-  lsSet(LS_ORDERS, [created, ...lsGet(LS_ORDERS, [])]);
-  // Trừ tồn kho ở chế độ demo
-  const products = demoProducts().map((p) => {
-    const item = order.items.find((i) => i.id === p.id);
-    return item ? { ...p, stock: Math.max(0, p.stock - item.qty) } : p;
+/** Gọi API máy chủ kèm mã đăng nhập (ID token) của Firebase. */
+async function api(path, body) {
+  const token = await auth.currentUser?.getIdToken();
+  if (!token) throw new Error("Bạn cần đăng nhập.");
+  const res = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify(body ?? {}),
   });
-  lsSet(LS_PRODUCTS, products);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Có lỗi xảy ra, vui lòng thử lại.");
+  return data;
+}
+
+/** Tính năng máy chủ đã bật (VNPay...). */
+export async function getServerConfig() {
+  if (!isFirebaseEnabled) return { secureOrders: false, vnpay: false };
+  try {
+    const res = await fetch("/api/config", { cache: "no-store" });
+    return await res.json();
+  } catch {
+    return { secureOrders: false, vnpay: false };
+  }
+}
+
+/**
+ * Tạo đơn. Chỉ gửi mã sản phẩm + số lượng; giá, phí ship và tồn kho do máy chủ tính.
+ * @param {{ user, items: {id,qty}[], customer, paymentMethod }} input
+ */
+export async function createOrder({ user, items, customer, paymentMethod }) {
+  const payload = { items: items.map(({ id, qty }) => ({ id, qty })), customer, paymentMethod };
+  if (isFirebaseEnabled) {
+    const { id } = await api("/api/orders", payload);
+    return id;
+  }
+  // Chế độ demo: tính tương tự máy chủ nhưng trên trình duyệt
+  const products = demoProducts();
+  const lines = payload.items.map((i) => {
+    const p = products.find((x) => x.id === i.id);
+    if (!p) throw new Error("Có sản phẩm không còn bán, vui lòng cập nhật giỏ hàng.");
+    if (p.stock < i.qty) throw new Error(`"${p.name}" chỉ còn ${p.stock} sản phẩm.`);
+    return { id: p.id, name: p.name, price: p.price, qty: i.qty };
+  });
+  const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
+  const shipping = shippingFor(subtotal);
+  const created = {
+    id: newId("dh"),
+    userId: user.uid,
+    email: user.email,
+    customer,
+    items: lines,
+    subtotal,
+    shipping,
+    total: subtotal + shipping,
+    paymentMethod,
+    paymentStatus: "unpaid",
+    status: "pending",
+    createdAt: Date.now(),
+  };
+  lsSet(LS_ORDERS, [created, ...lsGet(LS_ORDERS, [])]);
+  lsSet(
+    LS_PRODUCTS,
+    products.map((p) => {
+      const l = lines.find((x) => x.id === p.id);
+      return l ? { ...p, stock: p.stock - l.qty } : p;
+    })
+  );
   return created.id;
+}
+
+/** Lấy link thanh toán VNPay cho đơn (chỉ có khi dùng Firebase + máy chủ đã cấu hình). */
+export async function createVnpayPayment(orderId) {
+  const { url } = await api("/api/vnpay/create", { orderId });
+  return url;
 }
 
 const newestFirst = (a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0);
@@ -154,13 +213,86 @@ export async function getAllOrders() {
   return lsGet(LS_ORDERS, []).sort(newestFirst);
 }
 
+/** Đổi trạng thái đơn (admin) hoặc khách tự hủy ("cancelled"). Hủy thì hoàn tồn kho. */
 export async function updateOrderStatus(id, status) {
   if (isFirebaseEnabled) {
-    await updateDoc(doc(db, "orders", id), { status });
+    await api(`/api/orders/${encodeURIComponent(id)}/status`, { status });
     return;
   }
-  lsSet(
-    LS_ORDERS,
-    lsGet(LS_ORDERS, []).map((o) => (o.id === id ? { ...o, status } : o))
-  );
+  const orders = lsGet(LS_ORDERS, []);
+  const order = orders.find((o) => o.id === id);
+  if (!order || order.status === status) return;
+  if (order.status === "cancelled") throw new Error("Đơn đã hủy thì không thể mở lại.");
+  if (status === "cancelled") {
+    lsSet(
+      LS_PRODUCTS,
+      demoProducts().map((p) => {
+        const item = order.items.find((i) => i.id === p.id);
+        return item ? { ...p, stock: p.stock + item.qty } : p;
+      })
+    );
+  }
+  lsSet(LS_ORDERS, orders.map((o) => (o.id === id ? { ...o, status } : o)));
+}
+
+/* ===================== ĐÁNH GIÁ SẢN PHẨM ===================== */
+// Mỗi khách 1 đánh giá cho 1 sản phẩm: mã đánh giá = <mã sản phẩm>_<mã khách>
+
+const LS_REVIEWS = "gz_reviews";
+
+export async function getReviews(productId) {
+  if (isFirebaseEnabled) {
+    const snap = await getDocs(query(collection(db, "reviews"), where("productId", "==", productId)));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort(newestFirst);
+  }
+  return lsGet(LS_REVIEWS, []).filter((r) => r.productId === productId).sort(newestFirst);
+}
+
+export async function saveReview(user, productId, rating, comment) {
+  const id = `${productId}_${user.uid}`;
+  const data = {
+    productId,
+    userId: user.uid,
+    userName: String(user.name || "Khách").slice(0, 60),
+    rating: Math.min(5, Math.max(1, Math.round(rating))),
+    comment: String(comment).trim().slice(0, 1000),
+    createdAt: Date.now(),
+  };
+  if (isFirebaseEnabled) {
+    await setDoc(doc(db, "reviews", id), data);
+    return;
+  }
+  lsSet(LS_REVIEWS, [{ id, ...data }, ...lsGet(LS_REVIEWS, []).filter((r) => r.id !== id)]);
+}
+
+export async function deleteReview(id) {
+  if (isFirebaseEnabled) {
+    await deleteDoc(doc(db, "reviews", id));
+    return;
+  }
+  lsSet(LS_REVIEWS, lsGet(LS_REVIEWS, []).filter((r) => r.id !== id));
+}
+
+/* ===================== HỒ SƠ KHÁCH HÀNG ===================== */
+// Lưu số điện thoại và địa chỉ để tự điền khi thanh toán (mỗi người chỉ đọc/ghi hồ sơ của mình)
+
+export async function getProfile(uid) {
+  if (isFirebaseEnabled) {
+    const snap = await getDoc(doc(db, "users", uid));
+    return snap.exists() ? snap.data() : {};
+  }
+  return lsGet(`gz_profile_${uid}`, {});
+}
+
+export async function saveProfile(uid, { phone, address }) {
+  const data = {
+    phone: String(phone || "").trim().slice(0, 15),
+    address: String(address || "").trim().slice(0, 250),
+    updatedAt: Date.now(),
+  };
+  if (isFirebaseEnabled) {
+    await setDoc(doc(db, "users", uid), data);
+    return;
+  }
+  lsSet(`gz_profile_${uid}`, data);
 }

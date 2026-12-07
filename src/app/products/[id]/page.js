@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import ProductCard from "@/components/ProductCard";
 import ProductImage from "@/components/ProductImage";
 import ImageCredit from "@/components/ImageCredit";
+import Reviews from "@/components/Reviews";
 import { useCart } from "@/context/CartContext";
 import { getCategory } from "@/lib/categories";
 import { formatPrice } from "@/lib/format";
@@ -175,6 +176,8 @@ function ProductDetail() {
         </section>
       )}
       </div>
+
+      <Reviews productId={product.id} />
 
       {related.length > 0 && (
         <section className="mt-10">

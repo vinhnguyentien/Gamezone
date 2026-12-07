@@ -6,25 +6,53 @@
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isAdmin() {
-      return request.auth != null
-        && request.auth.token.email in ['vinhdiego123@gmail.com'];
+    function signedIn() {
+      return request.auth != null;
     }
 
-    // Ai cũng xem được sản phẩm, chỉ quản trị viên được sửa
+    function isAdmin() {
+      return signedIn() && request.auth.token.email in ['vinhdiego123@gmail.com'];
+    }
+
+    // Sản phẩm: ai cũng xem được, chỉ quản trị viên được sửa.
+    // (Tồn kho khi đặt/hủy đơn do máy chủ cập nhật bằng Admin SDK.)
     match /products/{productId} {
       allow read: if true;
       allow write: if isAdmin();
     }
 
-    // Khách đã đăng nhập tạo đơn của chính mình và xem đơn của mình;
-    // quản trị viên xem và cập nhật mọi đơn
+    // Đơn hàng: trình duyệt CHỈ được đọc. Tạo đơn, hủy đơn, đổi trạng thái, thanh toán
+    // đều đi qua API máy chủ (/api/...) để giá và tồn kho không bị sửa từ phía khách.
     match /orders/{orderId} {
-      allow create: if request.auth != null
-        && request.resource.data.userId == request.auth.uid;
-      allow read: if request.auth != null
-        && (resource.data.userId == request.auth.uid || isAdmin());
-      allow update, delete: if isAdmin();
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow write: if false;
+    }
+
+    // Đánh giá: ai cũng xem; mỗi người 1 đánh giá / sản phẩm (mã = <sản phẩm>_<uid>).
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create, update: if signedIn()
+        && reviewId == request.resource.data.productId + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['productId', 'userId', 'userName', 'rating', 'comment', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.productId is string
+        && exists(/databases/$(database)/documents/products/$(request.resource.data.productId))
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() >= 5 && request.resource.data.comment.size() <= 1000
+        && request.resource.data.userName is string && request.resource.data.userName.size() <= 60
+        && request.resource.data.createdAt is int;
+      allow delete: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // Hồ sơ khách (SĐT, địa chỉ): chỉ chủ tài khoản đọc/ghi.
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['phone', 'address', 'updatedAt'])
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 15
+        && request.resource.data.address is string && request.resource.data.address.size() <= 250;
     }
   }
 }

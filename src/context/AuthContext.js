@@ -3,8 +3,11 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import {
   createUserWithEmailAndPassword,
+  GoogleAuthProvider,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   updateProfile,
 } from "firebase/auth";
@@ -25,6 +28,13 @@ function viError(err) {
     "auth/email-already-in-use": "Email này đã được đăng ký.",
     "auth/weak-password": "Mật khẩu cần ít nhất 6 ký tự.",
     "auth/too-many-requests": "Thử quá nhiều lần, vui lòng đợi một lát.",
+    "auth/missing-email": "Vui lòng nhập email.",
+    "auth/popup-closed-by-user": "Bạn đã đóng cửa sổ đăng nhập Google.",
+    "auth/cancelled-popup-request": "Bạn đã đóng cửa sổ đăng nhập Google.",
+    "auth/popup-blocked": "Trình duyệt đã chặn cửa sổ đăng nhập, hãy cho phép popup rồi thử lại.",
+    "auth/operation-not-allowed": "Cửa hàng chưa bật cách đăng nhập này trong Firebase.",
+    "auth/unauthorized-domain": "Tên miền này chưa được cho phép trong Firebase Authentication.",
+    "auth/account-exists-with-different-credential": "Email này đã đăng ký bằng mật khẩu, hãy đăng nhập bằng mật khẩu.",
   };
   return new Error(map[err?.code] ?? err?.message ?? "Có lỗi xảy ra.");
 }
@@ -77,6 +87,38 @@ export function AuthProvider({ children }) {
     }
   }
 
+  async function loginWithGoogle() {
+    if (!isFirebaseEnabled) throw new Error("Đăng nhập Google chỉ dùng được khi đã kết nối Firebase.");
+    try {
+      await signInWithPopup(auth, new GoogleAuthProvider());
+    } catch (err) {
+      throw viError(err);
+    }
+  }
+
+  /** Gửi email đặt lại mật khẩu (Firebase gửi, web không bao giờ thấy mật khẩu). */
+  async function resetPassword(email) {
+    if (!isFirebaseEnabled) throw new Error("Chế độ demo không có mật khẩu để đặt lại.");
+    try {
+      await sendPasswordResetEmail(auth, email);
+    } catch (err) {
+      // Không tiết lộ email có tồn tại hay không
+      if (err?.code === "auth/user-not-found") return;
+      throw viError(err);
+    }
+  }
+
+  async function updateName(name) {
+    const clean = String(name).trim().slice(0, 60);
+    if (!clean) throw new Error("Vui lòng nhập họ tên.");
+    if (isFirebaseEnabled) {
+      await updateProfile(auth.currentUser, { displayName: clean });
+    } else {
+      localStorage.setItem(LS_USER, JSON.stringify({ ...user, name: clean }));
+    }
+    setUser((u) => ({ ...u, name: clean }));
+  }
+
   async function logout() {
     if (isFirebaseEnabled) return signOut(auth);
     localStorage.removeItem(LS_USER);
@@ -89,7 +131,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, isAdmin, login, register, logout }}
+      value={{ user, loading, isAdmin, login, register, logout, loginWithGoogle, resetPassword, updateName }}
     >
       {children}
     </AuthContext.Provider>

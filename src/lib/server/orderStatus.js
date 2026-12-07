@@ -1,0 +1,50 @@
+// Đổi trạng thái đơn trên máy chủ. Hủy đơn thì hoàn lại tồn kho.
+import { FieldValue } from "firebase-admin/firestore";
+import { HttpError } from "./http";
+import { adminDb } from "./firebaseAdmin";
+import { cleanText } from "./validate";
+
+const STATUSES = ["pending", "shipping", "done", "cancelled"];
+
+export async function changeOrderStatus(user, orderId, status) {
+  if (!STATUSES.includes(status)) throw new HttpError(400, "Trạng thái không hợp lệ.");
+  const db = adminDb();
+  const ref = db.collection("orders").doc(cleanText(orderId, 100));
+
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new HttpError(404, "Không tìm thấy đơn hàng.");
+    const order = snap.data();
+
+    if (!user.isAdmin) {
+      // Khách chỉ tự hủy đơn của mình khi đơn còn chờ xác nhận và chưa thanh toán online
+      if (order.userId !== user.uid || status !== "cancelled") {
+        throw new HttpError(403, "Bạn không có quyền thực hiện thao tác này.");
+      }
+      if (order.status !== "pending") {
+        throw new HttpError(409, "Đơn đã được xác nhận nên không thể tự hủy, vui lòng gọi hotline.");
+      }
+      if (order.paymentStatus === "paid") {
+        throw new HttpError(409, "Đơn đã thanh toán online, vui lòng gọi hotline để được hoàn tiền.");
+      }
+    }
+    if (order.status === status) return;
+    if (order.status === "cancelled") throw new HttpError(409, "Đơn đã hủy thì không thể mở lại.");
+
+    if (status === "cancelled") {
+      for (const i of order.items) {
+        tx.update(db.collection("products").doc(i.id), { stock: FieldValue.increment(i.qty) });
+      }
+    }
+    tx.update(ref, { status, updatedAt: Date.now() });
+  });
+}
+
+/** Lấy đơn của chính người dùng (hoặc admin). */
+export async function getOwnOrder(user, orderId) {
+  const snap = await adminDb().collection("orders").doc(cleanText(orderId, 100)).get();
+  if (!snap.exists) throw new HttpError(404, "Không tìm thấy đơn hàng.");
+  const order = { id: snap.id, ...snap.data() };
+  if (order.userId !== user.uid && !user.isAdmin) throw new HttpError(403, "Bạn không có quyền xem đơn này.");
+  return order;
+}

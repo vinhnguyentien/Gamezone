@@ -52,7 +52,10 @@ export default function Header() {
               <Link href="/orders" className="hover:underline">
                 Đơn hàng
               </Link>
-              <span className="hidden opacity-90 lg:inline">Chào, {user.name}</span>
+              <Link href="/tai-khoan" className="hover:underline" title="Tài khoản của tôi">
+                <span className="hidden lg:inline">👤 {user.name}</span>
+                <span className="lg:hidden">Tài khoản</span>
+              </Link>
               <button onClick={logout} className="hover:underline">
                 Đăng xuất
               </button>

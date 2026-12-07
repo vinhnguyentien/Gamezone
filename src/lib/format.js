@@ -21,4 +21,11 @@ export const ORDER_STATUS = {
 export const PAYMENT_METHODS = {
   cod: "Thanh toán khi nhận hàng (COD)",
   bank: "Chuyển khoản ngân hàng",
+  vnpay: "Thanh toán online qua VNPay (thẻ ATM, thẻ quốc tế, QR)",
+};
+
+export const PAYMENT_STATUS = {
+  unpaid: { label: "Chưa thanh toán", color: "bg-gray-100 text-gray-700" },
+  paid: { label: "Đã thanh toán", color: "bg-green-100 text-green-800" },
+  failed: { label: "Thanh toán lỗi", color: "bg-red-100 text-red-800" },
 };

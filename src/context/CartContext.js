@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { MAX_QTY_PER_ITEM } from "@/lib/shop";
 
 const CartContext = createContext(null);
 const LS_CART = "gz_cart";
@@ -37,7 +38,8 @@ export function CartProvider({ children }) {
   function addItem(product, qty = 1) {
     setItems((prev) => {
       const found = prev.find((i) => i.id === product.id);
-      const max = product.stock ?? 99;
+      // Tối đa 10 cái mỗi sản phẩm (giống giới hạn của máy chủ) và không vượt tồn kho
+      const max = Math.min(product.stock ?? MAX_QTY_PER_ITEM, MAX_QTY_PER_ITEM);
       if (found) {
         return prev.map((i) =>
           i.id === product.id ? { ...i, qty: Math.min(i.qty + qty, max) } : i
@@ -62,7 +64,7 @@ export function CartProvider({ children }) {
   function updateQty(id, qty) {
     setItems((prev) =>
       prev.map((i) =>
-        i.id === id ? { ...i, qty: Math.max(1, Math.min(qty, i.stock ?? 99)) } : i
+        i.id === id ? { ...i, qty: Math.max(1, Math.min(qty, i.stock ?? MAX_QTY_PER_ITEM, MAX_QTY_PER_ITEM)) } : i
       )
     );
   }
