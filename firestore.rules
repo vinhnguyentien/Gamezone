@@ -1,4 +1,4 @@
-﻿rules_version = '2';
+rules_version = '2';
 
 // Quy tắc bảo mật Firestore. Dán nội dung này vào
 // Firebase Console > Firestore Database > Rules, rồi bấm Publish.
