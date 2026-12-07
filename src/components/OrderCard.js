@@ -1,11 +1,11 @@
-﻿import { formatDate, formatPrice, ORDER_STATUS, PAYMENT_METHODS, PAYMENT_STATUS } from "@/lib/format";
+import { formatDate, formatPrice, ORDER_STATUS, PAYMENT_METHODS, PAYMENT_STATUS } from "@/lib/format";
 
 export default function OrderCard({ order, children }) {
   const status = ORDER_STATUS[order.status] ?? ORDER_STATUS.pending;
   const showPayment = order.paymentMethod === "vnpay" || order.paymentStatus === "paid";
   const pay = PAYMENT_STATUS[order.paymentStatus] ?? PAYMENT_STATUS.unpaid;
   return (
-    <div className="card p-5">
+    <div id={`don-${order.id}`} className="card scroll-mt-40 p-5 target:ring-2 target:ring-brand">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-bold">Đơn #{order.id}</p>

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -65,6 +65,12 @@ function Orders() {
       setBusy(null);
     }
   }
+
+  // Mở từ trang tài khoản (/orders#don-xxx): cuộn tới đúng đơn sau khi tải xong
+  useEffect(() => {
+    if (!orders || !window.location.hash) return;
+    document.getElementById(decodeURIComponent(window.location.hash.slice(1)))?.scrollIntoView({ block: "start" });
+  }, [orders]);
 
   if (!orders) return <p className="p-10 text-center">Đang tải...</p>;
 

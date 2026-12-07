@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -9,12 +9,13 @@ import { CATEGORIES } from "@/lib/categories";
 import { isFirebaseEnabled } from "@/lib/firebase";
 import { SHIPPING_FREE_FROM } from "@/lib/shop";
 import { formatPrice } from "@/lib/format";
+import Avatar from "@/components/Avatar";
 
 export default function Header() {
   const router = useRouter();
   const [q, setQ] = useState("");
   const { count } = useCart();
-  const { user, isAdmin, logout } = useAuth();
+  const { user, isAdmin, logout, profile } = useAuth();
 
   function onSearch(e) {
     e.preventDefault();
@@ -56,11 +57,12 @@ export default function Header() {
           )}
           {user ? (
             <>
-              <Link href="/orders" className="flex flex-col items-center gap-0.5 hover:text-brand">
+              <Link href="/tai-khoan?tab=don-hang" className="flex flex-col items-center gap-0.5 hover:text-brand">
                 <span className="text-lg leading-none">🧾</span>ĐƠN HÀNG
               </Link>
-              <Link href="/tai-khoan" className="flex flex-col items-center gap-0.5 hover:text-brand" title={user.name}>
-                <span className="text-lg leading-none">👤</span>TÀI KHOẢN
+              <Link href="/tai-khoan" className="flex flex-col items-center gap-0.5 hover:text-brand" title={profile?.username}>
+                {profile ? <Avatar profile={profile} size={22} className="ring-0" /> : <span className="text-lg leading-none">👤</span>}
+                <span className="max-w-20 truncate">{profile?.username ?? "TÀI KHOẢN"}</span>
               </Link>
               <button onClick={logout} className="hidden flex-col items-center gap-0.5 hover:text-brand sm:flex">
                 <span className="text-lg leading-none">↪</span>ĐĂNG XUẤT

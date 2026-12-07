@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { formatDate } from "@/lib/format";
 import { deleteReview, getReviews, saveReview } from "@/lib/store";
+import { getPublicProfiles } from "@/lib/profile";
+import Avatar from "@/components/Avatar";
 
 function Stars({ value, size = "text-base" }) {
   return (
@@ -16,15 +18,22 @@ function Stars({ value, size = "text-base" }) {
 }
 
 export default function Reviews({ productId }) {
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, profile } = useAuth();
   const [reviews, setReviews] = useState(null);
+  const [people, setPeople] = useState({}); // uid -> hồ sơ công khai (username + ảnh)
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const load = useCallback(
-    () => getReviews(productId).then(setReviews).catch(() => setReviews([])),
+    () =>
+      getReviews(productId)
+        .catch(() => [])
+        .then(async (list) => {
+          setReviews(list);
+          setPeople(await getPublicProfiles(list.map((r) => r.userId)).catch(() => ({})));
+        }),
     [productId]
   );
   useEffect(() => {
@@ -43,7 +52,7 @@ export default function Reviews({ productId }) {
     setBusy(true);
     setError("");
     try {
-      await saveReview(user, productId, rating, comment);
+      await saveReview({ ...user, name: profile?.username ?? "Khách" }, productId, rating, comment);
       setComment("");
       await load();
     } catch {
@@ -119,7 +128,9 @@ export default function Reviews({ productId }) {
           reviews.map((r) => (
             <div key={r.id} className="border-b-2 border-gray-100 pb-3 last:border-0">
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                <b>{r.userName}</b>
+                {/* Chỉ hiện username + ảnh đại diện, không bao giờ hiện email/họ tên thật */}
+                <Avatar profile={people[r.userId] ?? { username: r.userName }} size={28} />
+                <b>{people[r.userId]?.username ?? r.userName}</b>
                 <Stars value={r.rating} />
                 <span className="muted text-xs">{formatDate(r.createdAt)}</span>
                 {(r.userId === user?.uid || isAdmin) && (

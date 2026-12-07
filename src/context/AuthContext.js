@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
 import {
@@ -12,6 +12,7 @@ import {
   updateProfile,
 } from "firebase/auth";
 import { ADMIN_EMAILS, auth, isFirebaseEnabled } from "@/lib/firebase";
+import { createDefaultProfile, getPublicProfile, savePublicProfile } from "@/lib/profile";
 
 const AuthContext = createContext(null);
 const LS_USER = "gz_demo_user";
@@ -42,6 +43,26 @@ function viError(err) {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  // Hồ sơ công khai (username + ảnh đại diện). Tự tạo username ngẫu nhiên nếu chưa có.
+  const [profile, setProfile] = useState(null);
+
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    getPublicProfile(user.uid)
+      .then((p) => p ?? createDefaultProfile(user.uid))
+      .then((p) => alive && setProfile(p))
+      .catch(() => alive && setProfile(null));
+    return () => {
+      alive = false;
+    };
+  }, [user?.uid]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function updatePublicProfile(changes) {
+    const saved = await savePublicProfile(user.uid, { ...profile, ...changes });
+    setProfile(saved);
+    return saved;
+  }
 
   useEffect(() => {
     if (isFirebaseEnabled) {
@@ -120,6 +141,7 @@ export function AuthProvider({ children }) {
   }
 
   async function logout() {
+    setProfile(null);
     if (isFirebaseEnabled) return signOut(auth);
     localStorage.removeItem(LS_USER);
     setUser(null);
@@ -131,7 +153,19 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, isAdmin, login, register, logout, loginWithGoogle, resetPassword, updateName }}
+      value={{
+        user,
+        loading,
+        isAdmin,
+        login,
+        register,
+        logout,
+        loginWithGoogle,
+        resetPassword,
+        updateName,
+        profile: user ? profile : null,
+        updatePublicProfile,
+      }}
     >
       {children}
     </AuthContext.Provider>
