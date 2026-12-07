@@ -36,12 +36,14 @@ export default function Footer() {
       <div className="space-y-1 border-t border-white/40 px-4 py-4 text-center text-xs opacity-90">
         <p>Đồ án thực tập – Website bán PC và máy chơi game (Next.js + Firebase)</p>
         <p>
-          Website phục vụ học tập, không kinh doanh. Hình ảnh sản phẩm thuộc bản quyền của các tác giả
-          và chủ sở hữu –{" "}
+          Hình ảnh sản phẩm thuộc bản quyền của các tác giả và chủ sở hữu –{" "}
           <Link href="/nguon-anh" className="font-semibold underline">
             xem nguồn hình ảnh
           </Link>
           .
+        </p>
+        <p className="mx-auto mt-2 w-fit rounded-full border border-white/70 px-3 py-1 text-sm font-semibold opacity-100">
+          ⚠️ Đây chỉ là một đồ án thực tập, không phải trang web bán hàng thật sự.
         </p>
       </div>
     </footer>

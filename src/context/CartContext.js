@@ -84,7 +84,7 @@ export function CartProvider({ children }) {
     >
       {children}
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 max-w-sm rounded-xl border-2 border-white bg-brand-dark px-4 py-3 text-sm font-medium text-white shadow-2xl">
+        <div className="fixed bottom-6 left-6 z-50 max-w-sm rounded-xl border-2 border-white bg-brand-dark px-4 py-3 text-sm font-medium text-white shadow-2xl">
           ✓ {toast}
         </div>
       )}

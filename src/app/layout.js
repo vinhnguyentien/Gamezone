@@ -1,9 +1,10 @@
-import { Be_Vietnam_Pro } from "next/font/google";
+﻿import { Be_Vietnam_Pro } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import ChatBot from "@/components/ChatBot";
 
 const font = Be_Vietnam_Pro({
   variable: "--font-be-vietnam",
@@ -26,6 +27,7 @@ export default function RootLayout({ children }) {
             <Header />
             <main className="flex-1">{children}</main>
             <Footer />
+            <ChatBot />
           </CartProvider>
         </AuthProvider>
       </body>
