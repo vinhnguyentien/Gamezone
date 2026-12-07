@@ -33,7 +33,7 @@ export default function CartPage() {
             <div key={item.id} className="card flex gap-4 p-4">
               <Link
                 href={`/products/${item.id}`}
-                className="h-24 w-32 shrink-0 overflow-hidden rounded-xl border-2 border-white"
+                className="h-24 w-32 shrink-0 overflow-hidden rounded-xl border border-gray-100 bg-white p-1"
               >
                 <ProductImage product={item} />
               </Link>

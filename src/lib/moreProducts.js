@@ -23,7 +23,7 @@ export const moreProducts = [
   },
   {
     id: "pc-gz-snow",
-    name: "PC Gaming GZ Snow White (i5-14400F / RTX 4060 Ti)",
+    name: "PC Gaming GZ Shadow (i5-14400F / RTX 4060 Ti)",
     category: "pc-gaming",
     brand: "GameZone",
     price: 25990000,
@@ -32,10 +32,10 @@ export const moreProducts = [
     featured: true,
     image: "",
     description:
-      "Bộ máy tông trắng toàn bộ từ vỏ case, tản nhiệt đến card đồ họa, kèm quạt LED ARGB đồng bộ màu. Hiệu năng tốt cho game AAA ở 2K và livestream. Lựa chọn đẹp cho góc setup tối giản.",
+      "Vỏ case kính cường lực rộng rãi, luồng gió tối ưu với nhiều quạt tản nhiệt, đi dây gọn gàng. Hiệu năng tốt cho game AAA ở 2K và livestream, dễ nâng cấp về sau.",
     specs: [
       { label: "CPU", value: "Intel Core i5-14400F" },
-      { label: "VGA", value: "NVIDIA GeForce RTX 4060 Ti 8GB (bản trắng)" },
+      { label: "VGA", value: "NVIDIA GeForce RTX 4060 Ti 8GB" },
       { label: "RAM", value: "32GB DDR5 5600MHz" },
       { label: "Ổ cứng", value: "SSD NVMe 1TB" },
       { label: "Nguồn", value: "750W 80 Plus Gold" },
@@ -102,18 +102,18 @@ export const moreProducts = [
   },
   {
     id: "laptop-dell-g15",
-    name: "Dell G15 (i7 / RTX 4060)",
+    name: "ASUS TUF Gaming A15 (Ryzen 7 / RTX 4060)",
     category: "laptop-gaming",
-    brand: "Dell",
-    price: 29990000,
-    oldPrice: 31990000,
+    brand: "ASUS",
+    price: 28990000,
+    oldPrice: 30990000,
     stock: 6,
     featured: true,
     image: "",
     description:
-      "Khung máy chắc chắn, hệ thống tản nhiệt lớn giúp duy trì hiệu năng cao khi chơi game lâu. Bàn phím có cụm số riêng, tiện cho cả làm việc văn phòng. Bảo hành chính hãng Dell tận nơi.",
+      "Dòng TUF nổi tiếng bền bỉ với khung máy đạt chuẩn độ bền quân đội, tản nhiệt lớn giúp duy trì hiệu năng khi chơi game lâu. Bàn phím có cụm số riêng, tiện cho cả học tập và làm việc.",
     specs: [
-      { label: "CPU", value: "Intel Core i7-13650HX" },
+      { label: "CPU", value: "AMD Ryzen 7 7735HS" },
       { label: "VGA", value: "RTX 4060 8GB" },
       { label: "RAM", value: "16GB DDR5" },
       { label: "Màn hình", value: "15.6 inch FHD 165Hz" },
@@ -186,7 +186,7 @@ export const moreProducts = [
     featured: false,
     image: "",
     description:
-      "Sức mạnh của Xbox Series X trong bản không ổ đĩa, vỏ màu trắng. Chơi game 4K đến 120 FPS, Quick Resume chuyển game trong vài giây. Kết hợp Game Pass để có thư viện hàng trăm game.",
+      "Sức mạnh của Xbox Series X trong bản không ổ đĩa, giá dễ tiếp cận hơn. Chơi game 4K đến 120 FPS, Quick Resume chuyển game trong vài giây. Kết hợp Game Pass để có thư viện hàng trăm game.",
     specs: [
       { label: "Bộ nhớ", value: "SSD 1TB" },
       { label: "Độ phân giải", value: "4K 120fps" },
@@ -204,7 +204,7 @@ export const moreProducts = [
     featured: false,
     image: "",
     description:
-      "Bản Series S dung lượng gấp đôi, màu đen than, chứa được nhiều game hơn mà không cần ổ cứng gắn ngoài. Máy nhỏ gọn, chạy êm, rất hợp cho phòng ngủ hoặc phòng trọ.",
+      "Bản Series S dung lượng gấp đôi, chứa được nhiều game hơn mà không cần ổ cứng gắn ngoài. Máy nhỏ gọn, chạy êm, rất hợp cho phòng ngủ hoặc phòng trọ.",
     specs: [
       { label: "Bộ nhớ", value: "SSD 1TB" },
       { label: "Độ phân giải", value: "1440p 120fps" },
@@ -304,19 +304,19 @@ export const moreProducts = [
   },
   {
     id: "mouse-deathadder-v3",
-    name: "Chuột gaming Razer DeathAdder V3",
+    name: "Chuột gaming Razer DeathAdder Elite",
     category: "phu-kien",
     brand: "Razer",
-    price: 1990000,
-    oldPrice: 0,
+    price: 990000,
+    oldPrice: 1290000,
     stock: 22,
     featured: false,
     image: "",
     description:
-      "Chuột công thái học nặng chỉ khoảng 59g, cầm thoải mái suốt nhiều giờ. Cảm biến quang học độ chính xác cao, phù hợp game bắn súng. Dây mềm không vướng khi rê chuột nhanh.",
+      "Thiết kế công thái học kinh điển của dòng DeathAdder, cầm thoải mái suốt nhiều giờ. Cảm biến quang học 16.000 DPI chính xác, phù hợp game bắn súng; đèn LED Razer Chroma.",
     specs: [
-      { label: "Cảm biến", value: "Focus Pro 30K" },
-      { label: "Trọng lượng", value: "Khoảng 59g" },
+      { label: "Cảm biến", value: "Quang học 16.000 DPI" },
+      { label: "Trọng lượng", value: "Khoảng 105g" },
     ],
   },
   {
@@ -335,6 +335,79 @@ export const moreProducts = [
       { label: "Kích thước", value: "31.5 inch, cong 1800R" },
       { label: "Độ phân giải", value: "2560×1440, 144Hz" },
       { label: "Tấm nền", value: "VA, HDR400" },
+    ],
+  },
+  // ---------- Đĩa game ----------
+  {
+    id: "game-dbz-kakarot",
+    name: "Đĩa game Dragon Ball Z: Kakarot (PS5)",
+    category: "dia-game",
+    brand: "Bandai Namco",
+    price: 890000,
+    oldPrice: 1090000,
+    stock: 15,
+    featured: true,
+    image: "",
+    description:
+      "Sống lại hành trình của Son Goku từ saga Saiyan đến Buu trong thế giới mở rộng lớn. Chiến đấu tốc độ cao, bay khắp bản đồ, câu cá, nấu ăn và gặp lại những nhân vật quen thuộc của Dragon Ball Z.",
+    specs: [
+      { label: "Hệ máy", value: "PlayStation 5" },
+      { label: "Thể loại", value: "Nhập vai hành động" },
+      { label: "Ngôn ngữ", value: "Tiếng Anh (phụ đề)" },
+    ],
+  },
+  {
+    id: "game-elden-ring",
+    name: "Đĩa game Elden Ring (PS5)",
+    category: "dia-game",
+    brand: "Bandai Namco",
+    price: 1190000,
+    oldPrice: 0,
+    stock: 12,
+    featured: false,
+    image: "",
+    description:
+      "Tựa game nhập vai hành động thế giới mở của FromSoftware, đạt giải Game of the Year 2022. Khám phá Vùng Đất Giữa rộng lớn, đánh bại những con trùm thử thách và tự xây dựng lối chơi riêng.",
+    specs: [
+      { label: "Hệ máy", value: "PlayStation 5" },
+      { label: "Thể loại", value: "Nhập vai hành động, thế giới mở" },
+      { label: "Ngôn ngữ", value: "Tiếng Anh (phụ đề)" },
+    ],
+  },
+  {
+    id: "game-gow-ragnarok",
+    name: "Đĩa game God of War Ragnarök (PS5)",
+    category: "dia-game",
+    brand: "Sony",
+    price: 1290000,
+    oldPrice: 1490000,
+    stock: 10,
+    featured: false,
+    image: "",
+    description:
+      "Kratos và Atreus tiếp tục hành trình qua chín cõi giới Bắc Âu trước ngày tận thế Ragnarök. Đồ họa tuyệt đẹp, chiến đấu mãn nhãn và cốt truyện cảm động, tận dụng rung phản hồi của tay cầm DualSense.",
+    specs: [
+      { label: "Hệ máy", value: "PlayStation 5" },
+      { label: "Thể loại", value: "Hành động phiêu lưu" },
+      { label: "Ngôn ngữ", value: "Tiếng Anh (phụ đề)" },
+    ],
+  },
+  {
+    id: "game-black-myth-wukong",
+    name: "Đĩa game Black Myth: Wukong (PS5)",
+    category: "dia-game",
+    brand: "Game Science",
+    price: 1390000,
+    oldPrice: 0,
+    stock: 8,
+    featured: true,
+    image: "",
+    description:
+      "Nhập vai Thiên Mệnh Nhân trong hành trình lấy cảm hứng từ Tây Du Ký. Hệ thống chiến đấu với gậy Như Ý, phép biến hóa và hàng loạt yêu quái được thiết kế công phu, đồ họa Unreal Engine 5.",
+    specs: [
+      { label: "Hệ máy", value: "PlayStation 5" },
+      { label: "Thể loại", value: "Nhập vai hành động" },
+      { label: "Ngôn ngữ", value: "Có phụ đề tiếng Việt" },
     ],
   },
 ];

@@ -324,7 +324,7 @@ export const sampleProducts = [...baseProducts, ...moreProducts].map((p) => {
   const credit = imageCredits[p.id];
   if (credit) {
     const { url, ...rest } = credit;
-    return { ...p, image: url, imageCredit: { ...rest, source: "Wikimedia Commons" } };
+    return { ...p, image: url, imageCredit: { ...rest, source: rest.source ?? "Wikimedia Commons" } };
   }
   return { ...p, image: p.image || `/products/${p.id}.svg`, imageCredit: null };
 });

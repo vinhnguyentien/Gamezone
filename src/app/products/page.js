@@ -143,10 +143,8 @@ function FilterLink({ href, active, children }) {
   return (
     <Link
       href={href}
-      className={`rounded-lg border-2 px-3 py-1.5 ${
-        active
-          ? "border-white bg-brand font-semibold text-white"
-          : "border-transparent hover:bg-brand-soft"
+      className={`rounded-lg px-3 py-1.5 ${
+        active ? "bg-brand-soft font-semibold text-brand" : "text-gray-700 hover:bg-gray-50 hover:text-brand"
       }`}
     >
       {children}

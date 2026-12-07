@@ -15,7 +15,7 @@ export default function ProductImage({ product, className = "" }) {
   }
   return (
     <div
-      className={`tile flex h-full w-full flex-col items-center justify-center gap-2 ${className}`}
+      className={`${cat.tile ?? "tile"} flex h-full w-full flex-col items-center justify-center gap-2 rounded-xl ${className}`}
     >
       <span className="text-6xl drop-shadow">{cat.icon}</span>
       <span className="text-xs font-semibold uppercase tracking-widest text-white/90">

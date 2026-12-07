@@ -12,6 +12,11 @@ const CC_BY_3 = { license: "CC BY 3.0", licenseUrl: "https://creativecommons.org
 const CC_BY_2 = { license: "CC BY 2.0", licenseUrl: "https://creativecommons.org/licenses/by/2.0/" };
 const CC0 = { license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/" };
 const PD = { license: "Public domain", licenseUrl: "" };
+const CC_BY_SA_3_AT = { license: "CC BY-SA 3.0 AT", licenseUrl: "https://creativecommons.org/licenses/by-sa/3.0/at/" };
+// Bìa game: ảnh có bản quyền của nhà phát hành, dùng bản độ phân giải thấp theo nguyên tắc sử dụng hợp lý
+// (như cách Wikipedia sử dụng) để minh họa sản phẩm trong đồ án học tập.
+const FAIR_USE = { license: "Bìa game – sử dụng hợp lý", licenseUrl: "", source: "Wikipedia" };
+const enFile = (name) => `https://en.wikipedia.org/wiki/File:${name}`;
 
 export const imageCredits = {
   "pc-gz-starter": {
@@ -182,4 +187,92 @@ export const imageCredits = {
     author: "Evan0512",
     ...CC_BY_SA_4,
   },
+  // ---- Ảnh thật thay cho 8 ảnh minh họa tự vẽ trước đây ----
+  "pc-gz-mini": {
+    url: thumb("9/9c/Gaming-PC_20240426_HOF2505-HDR_RAW-Export.png/960px-Gaming-PC_20240426_HOF2505-HDR_RAW-Export.png"),
+    page: file("Gaming-PC_20240426_HOF2505-HDR_RAW-Export.png"),
+    author: "PantheraLeo1359531",
+    ...CC_BY_4,
+  },
+  "pc-gz-snow": {
+    url: thumb("5/54/Gaming-PC_20240426_HOF2511-HDR_RAW-Export.png/960px-Gaming-PC_20240426_HOF2511-HDR_RAW-Export.png"),
+    page: file("Gaming-PC_20240426_HOF2511-HDR_RAW-Export.png"),
+    author: "PantheraLeo1359531",
+    ...CC_BY_4,
+  },
+  "laptop-dell-g15": {
+    url: thumb("5/57/ASUS_TUF_Gaming_5_Pro_Laptop.jpg/960px-ASUS_TUF_Gaming_5_Pro_Laptop.jpg"),
+    page: file("ASUS_TUF_Gaming_5_Pro_Laptop.jpg"),
+    author: "HuangWending18072009",
+    ...CC0,
+  },
+  "ps5-disc-drive": {
+    url: "https://upload.wikimedia.org/wikipedia/commons/4/4b/Playstation_5_mod%C3%A8le_slim_%28%C3%A9dition_standard_avec_lecteur_de_disque_amovible.png",
+    page: file("Playstation_5_mod%C3%A8le_slim_(%C3%A9dition_standard_avec_lecteur_de_disque_amovible.png"),
+    author: "Back to our history",
+    ...CC0,
+  },
+  "xbox-series-x-digital": {
+    url: thumb("3/3f/Xbox_Series_X%E3%81%A8Series_S.jpg/960px-Xbox_Series_X%E3%81%A8Series_S.jpg"),
+    page: file("Xbox_Series_X%E3%81%A8Series_S.jpg"),
+    author: "Kyu3a",
+    ...CC_BY_SA_4,
+  },
+  "xbox-series-s-1tb": {
+    url: thumb("6/6b/Xbox_Series_S_with_controller_and_box.jpg/960px-Xbox_Series_S_with_controller_and_box.jpg"),
+    page: file("Xbox_Series_S_with_controller_and_box.jpg"),
+    author: "AsmodeanUnderscore",
+    ...CC_BY_SA_4,
+  },
+  "hyperx-cloud-3": {
+    url: thumb("0/03/Headset_computer.webp/960px-Headset_computer.webp"),
+    page: file("Headset_computer.webp"),
+    author: "Wikideas1",
+    ...CC0,
+  },
+  "mouse-deathadder-v3": {
+    url: thumb("0/01/Razer_DeathAdder_Elite-front_oblique-ar_16to10-fs_PNr%C2%B00465.jpg/960px-Razer_DeathAdder_Elite-front_oblique-ar_16to10-fs_PNr%C2%B00465.jpg"),
+    page: file("Razer_DeathAdder_Elite-front_oblique-ar_16to10-fs_PNr%C2%B00465.jpg"),
+    author: "D-Kuru",
+    ...CC_BY_SA_3_AT,
+  },
+  // ---- Đĩa game: bìa game từ Wikipedia ----
+  "game-dbz-kakarot": {
+    url: "https://upload.wikimedia.org/wikipedia/en/e/e4/Dragon_Ball_Z_Kakarot_logo.png",
+    page: enFile("Dragon_Ball_Z_Kakarot_logo.png"),
+    author: "© Bandai Namco Entertainment",
+    ...FAIR_USE,
+  },
+  "game-elden-ring": {
+    url: "https://upload.wikimedia.org/wikipedia/en/b/b9/Elden_Ring_Box_art.jpg",
+    page: enFile("Elden_Ring_Box_art.jpg"),
+    author: "© FromSoftware / Bandai Namco",
+    ...FAIR_USE,
+  },
+  "game-gow-ragnarok": {
+    url: "https://upload.wikimedia.org/wikipedia/en/e/ee/God_of_War_Ragnar%C3%B6k_cover.jpg",
+    page: enFile("God_of_War_Ragnar%C3%B6k_cover.jpg"),
+    author: "© Santa Monica Studio / Sony Interactive Entertainment",
+    ...FAIR_USE,
+  },
+  "game-black-myth-wukong": {
+    url: "https://upload.wikimedia.org/wikipedia/en/a/a6/Black_Myth_Wukong_cover_art.jpg",
+    page: enFile("Black_Myth_Wukong_cover_art.jpg"),
+    author: "© Game Science",
+    ...FAIR_USE,
+  },
+};
+
+/** Ảnh cho banner trang chủ (kèm nguồn). */
+export const bannerImages = {
+  pc: imageCredits["pc-gz-starter"],
+  ps5: {
+    url: thumb("1/1b/PlayStation_5_and_DualSense_with_transparent_background.png/960px-PlayStation_5_and_DualSense_with_transparent_background.png"),
+    page: file("PlayStation_5_and_DualSense_with_transparent_background.png"),
+    author: "Soberian (chỉnh sửa), Osh33m (ảnh gốc)",
+    ...CC_BY_SA_4,
+  },
+  controller: imageCredits["dualsense"],
+  kakarot: imageCredits["game-dbz-kakarot"],
+  elden: imageCredits["game-elden-ring"],
 };

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -74,7 +74,7 @@ export default function ChatBot() {
       {teaser && !open && (
         <button
           onClick={openChat}
-          className="fixed bottom-24 right-6 z-50 max-w-60 rounded-2xl rounded-br-sm border-2 border-white bg-white px-4 py-3 text-left text-sm shadow-xl"
+          className="fixed bottom-24 right-6 z-50 max-w-60 rounded-2xl rounded-br-sm border border-gray-100 bg-white px-4 py-3 text-left text-sm shadow-xl"
         >
           <span
             onClick={closeTeaser}
@@ -103,7 +103,7 @@ export default function ChatBot() {
 
       {/* Khung chat */}
       {open && (
-        <div className="fixed bottom-24 right-4 z-50 flex h-[min(560px,calc(100vh-8rem))] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border-2 border-white bg-white shadow-2xl">
+        <div className="fixed bottom-24 right-4 z-50 flex h-[min(560px,calc(100vh-8rem))] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl">
           <div className="flex items-center gap-3 bg-brand px-4 py-3 text-white">
             <div className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white bg-white text-xl">🎮</div>
             <div className="flex-1">
@@ -181,7 +181,7 @@ function Message({ m }) {
         <Link
           key={p.id}
           href={`/products/${p.id}`}
-          className="flex items-center gap-3 rounded-xl border-2 border-white bg-white p-2 shadow-sm hover:border-brand"
+          className="flex items-center gap-3 rounded-xl border border-gray-100 bg-white p-2 shadow-sm hover:border-brand"
         >
           <div className="h-12 w-16 shrink-0 overflow-hidden rounded-lg">
             <ProductImage product={p} className="[&>span:last-child]:hidden [&>span]:text-xl" />

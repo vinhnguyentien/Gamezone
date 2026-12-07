@@ -271,7 +271,7 @@ function ProductsAdmin() {
                 <tr key={p.id} className="border-b-2 border-gray-100 last:border-0">
                   <td className="p-3">
                     <div className="flex items-center gap-3">
-                      <div className="h-10 w-14 shrink-0 overflow-hidden rounded-md border-2 border-white">
+                      <div className="h-10 w-14 shrink-0 overflow-hidden rounded-md border border-gray-100 bg-white">
                         <ProductImage product={p} className="[&>span]:text-xl [&>span:last-child]:hidden" />
                       </div>
                       <Link href={`/products/${p.id}`} className="font-semibold hover:text-brand">

@@ -82,7 +82,7 @@ function ProductDetail() {
 
       <div className="mt-6 grid gap-8 lg:grid-cols-2">
         <div>
-          <div className="aspect-[4/3] overflow-hidden rounded-3xl border-4 border-white bg-white shadow-lg">
+          <div className="aspect-[4/3] overflow-hidden rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
             <ProductImage product={product} />
           </div>
           <ImageCredit credit={product.imageCredit} className="mt-2 text-right" />
@@ -101,7 +101,7 @@ function ProductDetail() {
                 <span className="muted text-lg line-through">
                   {formatPrice(product.oldPrice)}
                 </span>
-                <span className="rounded-md border-2 border-white bg-brand px-2 py-0.5 text-sm font-bold text-white">
+                <span className="rounded-md bg-brand px-2 py-0.5 text-sm font-bold text-white">
                   -{discount}%
                 </span>
               </>

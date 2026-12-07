@@ -22,6 +22,7 @@ export const QUICK_REPLIES = [
   "PC Gaming dưới 20 triệu",
   "Có PS5 không?",
   "Nintendo Switch",
+  "Đĩa game PS5",
   "Phí giao hàng",
   "Bảo hành",
   "Trả góp",
@@ -29,6 +30,8 @@ export const QUICK_REPLIES = [
 
 // Từ khóa → danh mục
 const CATEGORY_WORDS = {
+  // đặt trước PlayStation để "đĩa game ps5" được hiểu là đĩa game
+  "dia-game": ["dia game", "dia ps5", "bang game", "game dia", "tua game"],
   "pc-gaming": ["pc", "may tinh ban", "may ban", "case", "desktop"],
   "laptop-gaming": ["laptop", "may tinh xach tay", "notebook"],
   playstation: ["ps5", "ps4", "playstation", "play station", "dualsense", "vr2"],

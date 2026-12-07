@@ -4,16 +4,15 @@
   --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Bảng màu kiểu Nintendo Switch: đỏ đậm / trắng.
+/* Bảng màu: nền trắng – xám nhạt, đỏ hồng chỉ dùng làm điểm nhấn (nút, giá, logo).
    Muốn đổi màu cả web chỉ cần sửa các biến dưới đây. */
 @theme {
-  --color-brand: #e60012;       /* đỏ Nintendo – màu chính */
-  --color-brand-dark: #b8000e;  /* đỏ sẫm khi hover */
-  --color-brand-soft: #ffe0e3;  /* đỏ rất nhạt */
-  --color-bg: #f2f2f2;          /* nền trang (xám rất nhạt) */
-  --color-ink: #1f1f1f;         /* chữ chính */
-  --color-price: #e60012;       /* màu giá */
-  --color-tile-alt: #2d2d2d;    /* ô xám đậm xen kẽ */
+  --color-brand: #e11d48;       /* đỏ hồng – màu nhấn */
+  --color-brand-dark: #be123c;  /* khi rê chuột */
+  --color-brand-soft: #fff1f2;  /* nền nhạt cho nhãn, nút phụ */
+  --color-bg: #f9fafb;          /* nền trang */
+  --color-ink: #111827;         /* chữ chính */
+  --color-price: #e11d48;       /* màu giá */
 }
 
 body {
@@ -23,28 +22,25 @@ body {
 
 @layer components {
   .card {
-    @apply rounded-2xl border-2 border-white bg-white shadow-[0_2px_12px_rgb(0_0_0/0.08)];
+    @apply rounded-2xl border border-gray-100 bg-white shadow-sm;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border-2 border-white bg-brand px-4 py-2 font-semibold text-white shadow-sm transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 font-semibold text-white shadow-sm transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-outline {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border-2 border-brand bg-white px-4 py-2 font-semibold text-brand transition hover:bg-brand-soft disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2 font-semibold text-gray-700 transition hover:border-brand hover:text-brand disabled:opacity-50;
   }
   .input {
-    @apply w-full rounded-lg border-2 border-gray-200 bg-white px-3 py-2 text-sm text-ink outline-none transition placeholder:text-gray-400 focus:border-brand;
+    @apply w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-ink outline-none transition placeholder:text-gray-400 focus:border-brand focus:ring-2 focus:ring-brand/10;
   }
   .label {
-    @apply mb-1 block text-sm font-semibold text-ink;
+    @apply mb-1 block text-sm font-semibold text-gray-700;
   }
   .muted {
     @apply text-gray-500;
   }
-  /* Ô màu: danh mục và ảnh minh họa sản phẩm (đỏ, xen kẽ xám đậm) */
+  /* Ô ảnh minh họa khi sản phẩm chưa có ảnh */
   .tile {
-    @apply bg-brand;
-  }
-  .tile:nth-child(even) {
-    @apply bg-tile-alt;
+    @apply bg-slate-700;
   }
 }

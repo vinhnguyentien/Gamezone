@@ -3,6 +3,7 @@
 import Link from "next/link";
 import ImageCredit from "@/components/ImageCredit";
 import ProductImage from "@/components/ProductImage";
+import { HERO_CREDITS } from "@/components/HeroSlider";
 import { useProducts } from "@/lib/useProducts";
 
 export default function ImageSourcesPage() {
@@ -15,7 +16,7 @@ export default function ImageSourcesPage() {
       <h1 className="text-3xl font-extrabold">Nguồn hình ảnh</h1>
       <div className="card mt-4 space-y-2 p-5 text-sm leading-relaxed">
         <p>
-          GameZone là <b>đồ án thực tập</b>, không kinh doanh. Giá và tồn kho chỉ mang tính minh họa.
+          Website là <b>đồ án thực tập</b>, không kinh doanh. Giá và tồn kho chỉ mang tính minh họa.
         </p>
         <p>
           Ảnh chụp sản phẩm được lấy từ{" "}
@@ -26,9 +27,25 @@ export default function ImageSourcesPage() {
           sản phẩm thực tế. Tên và nhãn hiệu sản phẩm thuộc về chủ sở hữu tương ứng.
         </p>
         <p>
-          Các ảnh dạng hình vẽ là ảnh minh họa do nhóm thực hiện ({drawn.length} sản phẩm).
+          Ảnh bìa đĩa game thuộc bản quyền của các nhà phát hành; website dùng bản độ phân giải thấp lấy từ
+          Wikipedia theo nguyên tắc sử dụng hợp lý, chỉ để minh họa trong đồ án học tập.
         </p>
+        {drawn.length > 0 && <p>Các ảnh dạng hình vẽ là ảnh minh họa do nhóm thực hiện ({drawn.length} sản phẩm).</p>}
       </div>
+
+      <h2 className="mt-8 text-xl font-bold">Ảnh banner trang chủ ({HERO_CREDITS.length})</h2>
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+        {HERO_CREDITS.map((c) => (
+          <li key={c.title} className="card flex gap-3 p-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={c.url} alt="" className="h-16 w-20 shrink-0 rounded-lg border border-gray-100 bg-white object-contain" />
+            <div className="min-w-0">
+              <p className="line-clamp-1 text-sm font-semibold">{c.title}</p>
+              <ImageCredit credit={c} className="mt-1" />
+            </div>
+          </li>
+        ))}
+      </ul>
 
       <h2 className="mt-8 text-xl font-bold">Ảnh chụp ({withCredit.length})</h2>
       {loading ? (
