@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import ProductCard from "@/components/ProductCard";
 import ProductImage from "@/components/ProductImage";
+import ImageCredit from "@/components/ImageCredit";
 import { useCart } from "@/context/CartContext";
 import { getCategory } from "@/lib/categories";
 import { formatPrice } from "@/lib/format";
@@ -79,8 +80,11 @@ function ProductDetail() {
       </nav>
 
       <div className="mt-6 grid gap-8 lg:grid-cols-2">
-        <div className="aspect-[4/3] overflow-hidden rounded-3xl border-4 border-white shadow-lg">
-          <ProductImage product={product} />
+        <div>
+          <div className="aspect-[4/3] overflow-hidden rounded-3xl border-4 border-white bg-white shadow-lg">
+            <ProductImage product={product} />
+          </div>
+          <ImageCredit credit={product.imageCredit} className="mt-2 text-right" />
         </div>
 
         <div className="card p-6">
@@ -106,8 +110,6 @@ function ProductDetail() {
           <p className={`mt-2 text-sm font-semibold ${inStock ? "text-green-700" : "text-brand-dark"}`}>
             {inStock ? `Còn hàng (${product.stock} sản phẩm)` : "Tạm hết hàng"}
           </p>
-
-          <p className="mt-4 leading-relaxed">{product.description}</p>
 
           {inStock && (
             <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -149,8 +151,16 @@ function ProductDetail() {
         </div>
       </div>
 
+      <div className="mt-8 grid gap-6 lg:grid-cols-5">
+      {product.description && (
+        <section className="card p-6 lg:col-span-3">
+          <h2 className="text-xl font-bold">Mô tả sản phẩm</h2>
+          <p className="mt-4 leading-relaxed">{product.description}</p>
+        </section>
+      )}
+
       {product.specs?.length > 0 && (
-        <section className="card mt-8 p-6">
+        <section className="card p-6 lg:col-span-2">
           <h2 className="text-xl font-bold">Thông số kỹ thuật</h2>
           <table className="mt-4 w-full text-sm">
             <tbody>
@@ -164,6 +174,7 @@ function ProductDetail() {
           </table>
         </section>
       )}
+      </div>
 
       {related.length > 0 && (
         <section className="mt-10">

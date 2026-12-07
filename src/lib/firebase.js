@@ -13,8 +13,12 @@ const firebaseConfig = {
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
+// Đặt NEXT_PUBLIC_FORCE_DEMO=1 để chạy chế độ demo dù đã có cấu hình Firebase
+// (tiện cho việc thử giao diện mà không đụng vào dữ liệu thật).
 export const isFirebaseEnabled = Boolean(
-  firebaseConfig.apiKey && firebaseConfig.projectId
+  firebaseConfig.apiKey &&
+    firebaseConfig.projectId &&
+    process.env.NEXT_PUBLIC_FORCE_DEMO !== "1"
 );
 
 let auth = null;

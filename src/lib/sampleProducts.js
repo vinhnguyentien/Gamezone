@@ -1,7 +1,10 @@
-// Dữ liệu mẫu. Giá chỉ mang tính minh họa.
-// "image" để trống thì web tự vẽ ảnh minh họa theo danh mục;
-// bạn có thể dán link ảnh thật vào trang Quản trị.
-export const sampleProducts = [
+﻿// Dữ liệu mẫu. Giá chỉ mang tính minh họa.
+// Ảnh: ảnh chụp từ Wikimedia Commons (xem imageCredits.js) hoặc ảnh minh họa tự vẽ
+// ở public/products/<id>.svg (tạo bằng scripts/generate-product-images.mjs).
+import { moreProducts } from "./moreProducts";
+import { imageCredits } from "./imageCredits";
+
+const baseProducts = [
   // ---------- PC Gaming ----------
   {
     id: "pc-gz-starter",
@@ -315,3 +318,13 @@ export const sampleProducts = [
     specs: [{ label: "Kết nối", value: "3.5mm / USB-C / USB-A" }],
   },
 ];
+
+// Ảnh chụp thật (kèm nguồn) nếu có, nếu không thì dùng ảnh minh họa tự vẽ.
+export const sampleProducts = [...baseProducts, ...moreProducts].map((p) => {
+  const credit = imageCredits[p.id];
+  if (credit) {
+    const { url, ...rest } = credit;
+    return { ...p, image: url, imageCredit: { ...rest, source: "Wikimedia Commons" } };
+  }
+  return { ...p, image: p.image || `/products/${p.id}.svg`, imageCredit: null };
+});

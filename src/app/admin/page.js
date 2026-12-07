@@ -15,6 +15,7 @@ import {
   updateOrderStatus,
 } from "@/lib/store";
 import { useProducts } from "@/lib/useProducts";
+import { sampleProducts } from "@/lib/sampleProducts";
 
 export default function AdminPage() {
   const { user, isAdmin, loading } = useAuth();
@@ -76,6 +77,7 @@ function toForm(p) {
   return {
     ...EMPTY,
     ...p,
+    originalImage: p.image ?? "",
     specsText: (p.specs ?? []).map((s) => `${s.label}: ${s.value}`).join("\n"),
   };
 }
@@ -97,6 +99,8 @@ function fromForm(f) {
     image: f.image.trim(),
     description: f.description.trim(),
     featured: Boolean(f.featured),
+    // Đổi ảnh thì bỏ thông tin nguồn của ảnh cũ
+    imageCredit: f.image.trim() === (f.originalImage ?? "") ? f.imageCredit ?? null : null,
     specs,
   };
 }
@@ -134,7 +138,7 @@ function ProductsAdmin() {
   }
 
   async function onSeed() {
-    if (!confirm("Nạp 18 sản phẩm mẫu? Sản phẩm mẫu đã có sẽ bị ghi đè.")) return;
+    if (!confirm(`Nạp ${sampleProducts.length} sản phẩm mẫu? Sản phẩm mẫu đã có sẽ bị ghi đè (giá, tồn kho, ảnh trở về mặc định).`)) return;
     try {
       await seedProducts();
       setMessage("Đã nạp dữ liệu mẫu.");

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <rect width="800" height="600" fill="#ffffff"/>
+  <circle cx="400" cy="315" r="235" fill="#fdecee"/>
+  <circle cx="400" cy="315" r="235" fill="none" stroke="#f9d3d8" stroke-width="2" stroke-dasharray="6 10"/>
+  <ellipse cx="400" cy="525" rx="210" ry="18" fill="#000" opacity=".07"/>
+  <rect x="230" y="235" width="340" height="165" rx="10" fill="#eeeeF2" stroke="#cfcfd6" stroke-width="3"/>
+    <circle cx="480" cy="315" r="58" fill="#55555e"/>
+    <circle cx="480" cy="315" r="44" fill="none" stroke="#3b3b44" stroke-width="3"/><circle cx="480" cy="315" r="32" fill="none" stroke="#3b3b44" stroke-width="3"/><circle cx="480" cy="315" r="20" fill="none" stroke="#3b3b44" stroke-width="3"/>
+    <circle cx="270" cy="270" r="8" fill="#e60012"/>
+    <rect x="258" y="360" width="90" height="6" rx="3" fill="#bdbdc6"/>
+    <rect x="250" y="400" width="300" height="10" rx="5" fill="#b0b0ba"/>
+  <rect x="607" y="32" width="161" height="40" rx="20" fill="#e60012"/>
+  <text x="687.5" y="59" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#fff">Microsoft</text>
+</svg>

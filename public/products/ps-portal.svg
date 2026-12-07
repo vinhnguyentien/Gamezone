@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <rect width="800" height="600" fill="#ffffff"/>
+  <circle cx="400" cy="315" r="235" fill="#fdecee"/>
+  <circle cx="400" cy="315" r="235" fill="none" stroke="#f9d3d8" stroke-width="2" stroke-dasharray="6 10"/>
+  <ellipse cx="400" cy="525" rx="210" ry="18" fill="#000" opacity=".07"/>
+  <ellipse cx="255" cy="320" rx="80" ry="95" fill="#f5f5f7" stroke="#d4d4da" stroke-width="3"/>
+    <ellipse cx="545" cy="320" rx="80" ry="95" fill="#f5f5f7" stroke="#d4d4da" stroke-width="3"/>
+    <rect x="290" y="235" width="220" height="150" rx="16" fill="#1c1c1f"/>
+    <rect x="302" y="247" width="196" height="126" rx="8" fill="#e60012"/>
+    <path d="M320 360 L380 290 L420 335 L450 305 L490 360 Z" fill="#fff" opacity=".3"/>
+    <circle cx="245" cy="290" r="18" fill="#2c2c32"/>
+    <circle cx="555" cy="350" r="18" fill="#2c2c32"/>
+    <g fill="#9a9aa4"><circle cx="555" cy="270" r="7"/><circle cx="575" cy="290" r="7"/><circle cx="535" cy="290" r="7"/><circle cx="555" cy="310" r="7"/></g>
+    <path d="M228 345 h34 M245 328 v34" stroke="#9a9aa4" stroke-width="10" stroke-linecap="round"/>
+  <rect x="672" y="32" width="96" height="40" rx="20" fill="#e60012"/>
+  <text x="720" y="59" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#fff">Sony</text>
+</svg>

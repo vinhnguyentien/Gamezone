@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <rect width="800" height="600" fill="#ffffff"/>
+  <circle cx="400" cy="315" r="235" fill="#fdecee"/>
+  <circle cx="400" cy="315" r="235" fill="none" stroke="#f9d3d8" stroke-width="2" stroke-dasharray="6 10"/>
+  <ellipse cx="400" cy="525" rx="210" ry="18" fill="#000" opacity=".07"/>
+  <path d="M285 345 C280 170 520 170 515 345" fill="none" stroke="#1c1c1f" stroke-width="30" stroke-linecap="round"/>
+    <path d="M300 230 C340 190 460 190 500 230" fill="none" stroke="#e60012" stroke-width="8" stroke-linecap="round"/>
+    <rect x="245" y="300" width="80" height="140" rx="36" fill="#1c1c1f"/>
+    <rect x="475" y="300" width="80" height="140" rx="36" fill="#1c1c1f"/>
+    <rect x="315" y="315" width="22" height="110" rx="10" fill="#45454e"/>
+    <rect x="463" y="315" width="22" height="110" rx="10" fill="#45454e"/>
+    <circle cx="285" cy="370" r="18" fill="#e60012"/><circle cx="515" cy="370" r="18" fill="#e60012"/>
+    <path d="M262 420 C240 470 300 490 340 470" fill="none" stroke="#1c1c1f" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="345" cy="468" r="10" fill="#1c1c1f"/>
+  <rect x="646" y="32" width="122" height="40" rx="20" fill="#e60012"/>
+  <text x="707" y="59" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#fff">HyperX</text>
+</svg>

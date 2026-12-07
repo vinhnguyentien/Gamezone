@@ -36,7 +36,10 @@ export default function ProductCard({ product }) {
         >
           {product.name}
         </Link>
-        <div className="mt-auto">
+        {product.description && (
+          <p className="muted line-clamp-3 text-sm leading-relaxed">{product.description}</p>
+        )}
+        <div className="mt-auto pt-1">
           <p className="text-lg font-bold text-price">{formatPrice(product.price)}</p>
           {discount > 0 && (
             <p className="muted text-sm line-through">{formatPrice(product.oldPrice)}</p>

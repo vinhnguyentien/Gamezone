@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <rect width="800" height="600" fill="#ffffff"/>
+  <circle cx="400" cy="315" r="235" fill="#fdecee"/>
+  <circle cx="400" cy="315" r="235" fill="none" stroke="#f9d3d8" stroke-width="2" stroke-dasharray="6 10"/>
+  <ellipse cx="400" cy="525" rx="210" ry="18" fill="#000" opacity=".07"/>
+  <path d="M250 300 C250 245 295 225 340 230 L460 230 C505 225 550 245 550 300 L580 405 C592 450 545 470 518 438 L482 392 L318 392 L282 438 C255 470 208 450 220 405 Z"
+      fill="#2c2c32" stroke="#bfbfc8" stroke-width="4"/>
+    <circle cx="400" cy="265" r="16" fill="#f4f4f6"/>
+    <circle cx="345" cy="345" r="26" fill="#2c2c32"/><circle cx="345" cy="345" r="14" fill="#44444d"/>
+    <circle cx="455" cy="345" r="26" fill="#2c2c32"/><circle cx="455" cy="345" r="14" fill="#44444d"/>
+    <path d="M290 292 h40 M310 272 v40" stroke="#55555e" stroke-width="13" stroke-linecap="round"/>
+    <g><circle cx="505" cy="270" r="10" fill="#e60012"/><circle cx="527" cy="292" r="10" fill="#55555e"/><circle cx="483" cy="292" r="10" fill="#55555e"/><circle cx="505" cy="314" r="10" fill="#55555e"/></g>
+  <rect x="607" y="32" width="161" height="40" rx="20" fill="#e60012"/>
+  <text x="687.5" y="59" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#fff">Microsoft</text>
+</svg>

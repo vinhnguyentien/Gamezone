@@ -33,9 +33,17 @@ export default function Footer() {
           </ul>
         </div>
       </div>
-      <p className="border-t border-white/40 py-4 text-center text-xs opacity-90">
-        Đồ án thực tập – Website bán PC và máy chơi game (Next.js + Firebase)
-      </p>
+      <div className="space-y-1 border-t border-white/40 px-4 py-4 text-center text-xs opacity-90">
+        <p>Đồ án thực tập – Website bán PC và máy chơi game (Next.js + Firebase)</p>
+        <p>
+          Website phục vụ học tập, không kinh doanh. Hình ảnh sản phẩm thuộc bản quyền của các tác giả
+          và chủ sở hữu –{" "}
+          <Link href="/nguon-anh" className="font-semibold underline">
+            xem nguồn hình ảnh
+          </Link>
+          .
+        </p>
+      </div>
     </footer>
   );
 }
