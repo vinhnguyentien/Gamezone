@@ -1,0 +1,366 @@
+﻿"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import OrderCard from "@/components/OrderCard";
+import ProductImage from "@/components/ProductImage";
+import { useAuth } from "@/context/AuthContext";
+import { CATEGORIES, getCategory } from "@/lib/categories";
+import { formatPrice, ORDER_STATUS } from "@/lib/format";
+import {
+  deleteProduct,
+  getAllOrders,
+  saveProduct,
+  seedProducts,
+  updateOrderStatus,
+} from "@/lib/store";
+import { useProducts } from "@/lib/useProducts";
+
+export default function AdminPage() {
+  const { user, isAdmin, loading } = useAuth();
+  const [tab, setTab] = useState("products");
+
+  if (loading) return <p className="p-10 text-center">Đang tải...</p>;
+  if (!user || !isAdmin) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-16 text-center">
+        <div className="card p-8">
+          <p className="text-5xl">🔒</p>
+          <h1 className="mt-3 text-xl font-bold">Chỉ quản trị viên mới vào được trang này</h1>
+          <Link href="/login?next=/admin" className="btn-primary mt-5">
+            Đăng nhập tài khoản quản trị
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8">
+      <h1 className="text-3xl font-extrabold">Trang quản trị</h1>
+      <div className="mt-4 flex gap-2">
+        {[
+          ["products", "📦 Sản phẩm"],
+          ["orders", "🧾 Đơn hàng"],
+        ].map(([key, label]) => (
+          <button
+            key={key}
+            onClick={() => setTab(key)}
+            className={tab === key ? "btn-primary" : "btn-outline"}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="mt-6">{tab === "products" ? <ProductsAdmin /> : <OrdersAdmin />}</div>
+    </div>
+  );
+}
+
+/* ===================== QUẢN LÝ SẢN PHẨM ===================== */
+
+const EMPTY = {
+  name: "",
+  category: "pc-gaming",
+  brand: "",
+  price: "",
+  oldPrice: "",
+  stock: "",
+  image: "",
+  description: "",
+  featured: false,
+  specsText: "",
+};
+
+function toForm(p) {
+  return {
+    ...EMPTY,
+    ...p,
+    specsText: (p.specs ?? []).map((s) => `${s.label}: ${s.value}`).join("\n"),
+  };
+}
+
+function fromForm(f) {
+  const specs = f.specsText
+    .split("\n")
+    .map((line) => line.split(":"))
+    .filter((parts) => parts.length >= 2 && parts[0].trim())
+    .map(([label, ...rest]) => ({ label: label.trim(), value: rest.join(":").trim() }));
+  return {
+    ...(f.id ? { id: f.id } : {}),
+    name: f.name.trim(),
+    category: f.category,
+    brand: f.brand.trim(),
+    price: Number(f.price) || 0,
+    oldPrice: Number(f.oldPrice) || 0,
+    stock: Number(f.stock) || 0,
+    image: f.image.trim(),
+    description: f.description.trim(),
+    featured: Boolean(f.featured),
+    specs,
+  };
+}
+
+function ProductsAdmin() {
+  const { products, loading, error, reload } = useProducts();
+  const [form, setForm] = useState(null); // null = đóng form
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function onSave(e) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await saveProduct(fromForm(form));
+      setMessage(form.id ? "Đã cập nhật sản phẩm." : "Đã thêm sản phẩm mới.");
+      setForm(null);
+      reload();
+    } catch (err) {
+      setMessage("Lỗi: " + err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onDelete(p) {
+    if (!confirm(`Xóa sản phẩm "${p.name}"?`)) return;
+    try {
+      await deleteProduct(p.id);
+      setMessage("Đã xóa sản phẩm.");
+      reload();
+    } catch (err) {
+      setMessage("Lỗi: " + err.message);
+    }
+  }
+
+  async function onSeed() {
+    if (!confirm("Nạp 18 sản phẩm mẫu? Sản phẩm mẫu đã có sẽ bị ghi đè.")) return;
+    try {
+      await seedProducts();
+      setMessage("Đã nạp dữ liệu mẫu.");
+      reload();
+    } catch (err) {
+      setMessage("Lỗi: " + err.message);
+    }
+  }
+
+  const set = (key) => (e) =>
+    setForm({ ...form, [key]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <button onClick={() => setForm({ ...EMPTY })} className="btn-primary">
+          + Thêm sản phẩm
+        </button>
+        <button onClick={onSeed} className="btn-outline">
+          Nạp dữ liệu mẫu
+        </button>
+        {message && <p className="text-sm font-semibold">{message}</p>}
+      </div>
+
+      {error && <p className="card p-4 text-brand-dark">Lỗi: {error}</p>}
+
+      {form && (
+        <form onSubmit={onSave} className="card grid gap-4 p-6 md:grid-cols-2">
+          <h2 className="text-xl font-bold md:col-span-2">
+            {form.id ? "Sửa sản phẩm" : "Thêm sản phẩm"}
+          </h2>
+          <Field label="Tên sản phẩm" className="md:col-span-2">
+            <input required value={form.name} onChange={set("name")} className="input" />
+          </Field>
+          <Field label="Danh mục">
+            <select value={form.category} onChange={set("category")} className="input">
+              {CATEGORIES.map((c) => (
+                <option key={c.slug} value={c.slug}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Thương hiệu">
+            <input required value={form.brand} onChange={set("brand")} className="input" />
+          </Field>
+          <Field label="Giá bán (VNĐ)">
+            <input required type="number" min="0" value={form.price} onChange={set("price")} className="input" />
+          </Field>
+          <Field label="Giá gốc (để trống nếu không giảm)">
+            <input type="number" min="0" value={form.oldPrice} onChange={set("oldPrice")} className="input" />
+          </Field>
+          <Field label="Số lượng tồn kho">
+            <input required type="number" min="0" value={form.stock} onChange={set("stock")} className="input" />
+          </Field>
+          <Field label="Link ảnh (không bắt buộc)">
+            <input value={form.image} onChange={set("image")} placeholder="https://..." className="input" />
+          </Field>
+          <Field label="Mô tả" className="md:col-span-2">
+            <textarea rows={3} value={form.description} onChange={set("description")} className="input" />
+          </Field>
+          <Field label="Thông số (mỗi dòng: Tên: Giá trị)" className="md:col-span-2">
+            <textarea
+              rows={4}
+              value={form.specsText}
+              onChange={set("specsText")}
+              placeholder={"CPU: Intel Core i5\nRAM: 16GB"}
+              className="input font-mono"
+            />
+          </Field>
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={form.featured} onChange={set("featured")} className="accent-brand" />
+            Hiển thị ở mục “Sản phẩm nổi bật”
+          </label>
+          <div className="flex gap-3 md:col-span-2">
+            <button disabled={busy} className="btn-primary">
+              {busy ? "Đang lưu..." : "Lưu"}
+            </button>
+            <button type="button" onClick={() => setForm(null)} className="btn-outline">
+              Hủy
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="card overflow-x-auto">
+        <table className="w-full min-w-[720px] text-sm">
+          <thead className="border-b-2 border-gray-100 text-left">
+            <tr>
+              <th className="p-3">Sản phẩm</th>
+              <th className="p-3">Danh mục</th>
+              <th className="p-3 text-right">Giá</th>
+              <th className="p-3 text-right">Tồn kho</th>
+              <th className="p-3"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <tr>
+                <td colSpan={5} className="p-6 text-center">Đang tải...</td>
+              </tr>
+            ) : products.length === 0 ? (
+              <tr>
+                <td colSpan={5} className="p-6 text-center">
+                  Chưa có sản phẩm. Bấm “Nạp dữ liệu mẫu” để thêm nhanh.
+                </td>
+              </tr>
+            ) : (
+              products.map((p) => (
+                <tr key={p.id} className="border-b-2 border-gray-100 last:border-0">
+                  <td className="p-3">
+                    <div className="flex items-center gap-3">
+                      <div className="h-10 w-14 shrink-0 overflow-hidden rounded-md border-2 border-white">
+                        <ProductImage product={p} className="[&>span]:text-xl [&>span:last-child]:hidden" />
+                      </div>
+                      <Link href={`/products/${p.id}`} className="font-semibold hover:text-brand">
+                        {p.name}
+                      </Link>
+                    </div>
+                  </td>
+                  <td className="p-3">{getCategory(p.category).name}</td>
+                  <td className="p-3 text-right font-semibold">{formatPrice(p.price)}</td>
+                  <td className={`p-3 text-right ${p.stock <= 0 ? "font-bold text-brand-dark" : ""}`}>
+                    {p.stock}
+                  </td>
+                  <td className="whitespace-nowrap p-3 text-right">
+                    <button onClick={() => setForm(toForm(p))} className="mr-3 font-semibold text-brand hover:underline">
+                      Sửa
+                    </button>
+                    <button onClick={() => onDelete(p)} className="font-semibold text-ink hover:underline">
+                      Xóa
+                    </button>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function Field({ label, className = "", children }) {
+  return (
+    <div className={className}>
+      <label className="label">{label}</label>
+      {children}
+    </div>
+  );
+}
+
+/* ===================== QUẢN LÝ ĐƠN HÀNG ===================== */
+
+function OrdersAdmin() {
+  const [orders, setOrders] = useState(null);
+  const [filter, setFilter] = useState("all");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    getAllOrders().then(setOrders).catch((e) => setError(e.message));
+  }, []);
+
+  async function changeStatus(id, status) {
+    await updateOrderStatus(id, status);
+    setOrders((list) => list.map((o) => (o.id === id ? { ...o, status } : o)));
+  }
+
+  if (error) return <p className="card p-4 text-brand-dark">Lỗi: {error}</p>;
+  if (!orders) return <p>Đang tải...</p>;
+
+  const shown = filter === "all" ? orders : orders.filter((o) => o.status === filter);
+  const revenue = orders
+    .filter((o) => o.status === "done")
+    .reduce((s, o) => s + o.total, 0);
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Stat label="Tổng số đơn" value={orders.length} />
+        <Stat label="Đơn chờ xác nhận" value={orders.filter((o) => o.status === "pending").length} />
+        <Stat label="Doanh thu (đơn hoàn thành)" value={formatPrice(revenue)} />
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <button onClick={() => setFilter("all")} className={filter === "all" ? "btn-primary" : "btn-outline"}>
+          Tất cả
+        </button>
+        {Object.entries(ORDER_STATUS).map(([key, s]) => (
+          <button key={key} onClick={() => setFilter(key)} className={filter === key ? "btn-primary" : "btn-outline"}>
+            {s.label}
+          </button>
+        ))}
+      </div>
+
+      {shown.length === 0 ? (
+        <p className="card p-6 text-center">Không có đơn hàng.</p>
+      ) : (
+        shown.map((o) => (
+          <OrderCard key={o.id} order={o}>
+            <div className="mt-3 flex items-center gap-2 border-t-2 border-gray-100 pt-3 text-sm">
+              <span className="font-semibold">Khách: {o.email}</span>
+              <select
+                value={o.status}
+                onChange={(e) => changeStatus(o.id, e.target.value)}
+                className="input ml-auto w-auto"
+              >
+                {Object.entries(ORDER_STATUS).map(([key, s]) => (
+                  <option key={key} value={key}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </OrderCard>
+        ))
+      )}
+    </div>
+  );
+}
+
+function Stat({ label, value }) {
+  return (
+    <div className="card p-5">
+      <p className="muted text-sm">{label}</p>
+      <p className="mt-1 text-2xl font-extrabold">{value}</p>
+    </div>
+  );
+}

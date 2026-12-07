@@ -1,0 +1,30 @@
+﻿rules_version = '2';
+
+// Quy tắc bảo mật Firestore. Dán nội dung này vào
+// Firebase Console > Firestore Database > Rules, rồi bấm Publish.
+// Nhớ sửa email quản trị bên dưới cho trùng với NEXT_PUBLIC_ADMIN_EMAILS.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email in ['vinhdiego123@gmail.com'];
+    }
+
+    // Ai cũng xem được sản phẩm, chỉ quản trị viên được sửa
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Khách đã đăng nhập tạo đơn của chính mình và xem đơn của mình;
+    // quản trị viên xem và cập nhật mọi đơn
+    match /orders/{orderId} {
+      allow create: if request.auth != null
+        && request.resource.data.userId == request.auth.uid;
+      allow read: if request.auth != null
+        && (resource.data.userId == request.auth.uid || isAdmin());
+      allow update, delete: if isAdmin();
+    }
+  }
+}
