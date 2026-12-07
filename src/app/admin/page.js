@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -10,6 +10,7 @@ import { formatPrice, ORDER_STATUS } from "@/lib/format";
 import {
   deleteProduct,
   getAllOrders,
+  notifySale,
   saveProduct,
   seedProducts,
   updateOrderStatus,
@@ -17,6 +18,7 @@ import {
 import { useProducts } from "@/lib/useProducts";
 import { sampleProducts } from "@/lib/sampleProducts";
 import { LOW_STOCK } from "@/lib/shop";
+import { describeSale, salePrice, saleStatus, VIP_MIN_ORDERS, VIP_MIN_SPENT } from "@/lib/sale";
 import CustomersAdmin from "./CustomersAdmin";
 import ReportsAdmin from "./ReportsAdmin";
 
@@ -81,7 +83,26 @@ const EMPTY = {
   description: "",
   featured: false,
   specsText: "",
+  saleOn: false,
+  saleType: "percent",
+  saleValue: "",
+  saleStart: "",
+  saleEnd: "",
 };
+
+// Chuyển mốc thời gian (ms) <-> giá trị ô datetime-local theo giờ máy
+const toLocalInput = (ms) => (ms ? new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "");
+const fromLocalInput = (str) => (str ? new Date(str).getTime() : 0);
+
+function saleFromForm(f) {
+  if (!f.saleOn) return null;
+  return {
+    type: f.saleType,
+    value: Number(f.saleValue) || 0,
+    start: fromLocalInput(f.saleStart),
+    end: fromLocalInput(f.saleEnd),
+  };
+}
 
 function toForm(p) {
   return {
@@ -89,6 +110,11 @@ function toForm(p) {
     ...p,
     originalImage: p.image ?? "",
     specsText: (p.specs ?? []).map((s) => `${s.label}: ${s.value}`).join("\n"),
+    saleOn: saleStatus(p.sale) === "active" || saleStatus(p.sale) === "upcoming",
+    saleType: p.sale?.type ?? "percent",
+    saleValue: p.sale?.value ?? "",
+    saleStart: toLocalInput(p.sale?.start),
+    saleEnd: toLocalInput(p.sale?.end),
   };
 }
 
@@ -112,11 +138,13 @@ function fromForm(f) {
     // Đổi ảnh thì bỏ thông tin nguồn của ảnh cũ
     imageCredit: f.image.trim() === (f.originalImage ?? "") ? f.imageCredit ?? null : null,
     specs,
+    sale: saleFromForm(f),
   };
 }
 
 function ProductsAdmin() {
-  const { products, loading, error, reload } = useProducts();
+  // raw: hiện giá bán gốc (chưa trừ khuyến mãi) để quản trị viên sửa
+  const { products, loading, error, reload } = useProducts({ raw: true });
   const [form, setForm] = useState(null); // null = đóng form
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -146,12 +174,54 @@ function ProductsAdmin() {
   const toggleSort = (field) => setSort((s) => (s === `${field}-asc` ? `${field}-desc` : `${field}-asc`));
   const arrow = (field) => (sort === `${field}-asc` ? " ▲" : sort === `${field}-desc` ? " ▼" : "");
 
+  // Mở sẵn form sửa khi đến từ trang sản phẩm (/admin?edit=<mã>)
+  useEffect(() => {
+    const editId = new URLSearchParams(window.location.search).get("edit");
+    const p = editId && products.find((x) => x.id === editId);
+    if (!p) return;
+    window.history.replaceState(null, "", "/admin");
+    setForm(toForm(p)); // eslint-disable-line react-hooks/set-state-in-effect
+  }, [products]);
+
   async function onSave(e) {
     e.preventDefault();
+    const data = fromForm(form);
+    if (data.sale) {
+      const { value, start, end, type } = data.sale;
+      const err =
+        value <= 0
+          ? "Mức giảm phải lớn hơn 0."
+          : type === "percent" && value > 90
+            ? "Giảm tối đa 90%."
+            : type === "amount" && value >= data.price
+              ? "Số tiền giảm phải nhỏ hơn giá bán."
+              : !start || !end
+                ? "Vui lòng chọn thời gian bắt đầu và kết thúc."
+                : end <= start
+                  ? "Thời gian kết thúc phải sau thời gian bắt đầu."
+                  : end <= Date.now()
+                    ? "Đợt giảm giá đã kết thúc trước hiện tại."
+                    : "";
+      if (err) {
+        setMessage("Lỗi: " + err);
+        return;
+      }
+    }
     setBusy(true);
     try {
-      await saveProduct(fromForm(form));
-      setMessage(form.id ? "Đã cập nhật sản phẩm." : "Đã thêm sản phẩm mới.");
+      const id = await saveProduct(data);
+      let text = form.id ? "Đã cập nhật sản phẩm." : "Đã thêm sản phẩm mới.";
+      const st = saleStatus(data.sale);
+      if (st === "active" || st === "upcoming") {
+        try {
+          const r = await notifySale(id);
+          if (r.sent > 0) text += ` Đã gửi thông báo giảm giá cho ${r.sent} khách hàng thân thiết.`;
+          else if (!r.reason) text += " Chưa có khách hàng thân thiết nào để thông báo.";
+        } catch (err) {
+          text += " (Không gửi được thông báo giảm giá: " + err.message + ")";
+        }
+      }
+      setMessage(text);
       setForm(null);
       reload();
     } catch (err) {
@@ -236,6 +306,7 @@ function ProductsAdmin() {
           <Field label="Giá gốc (để trống nếu không giảm)">
             <input type="number" min="0" value={form.oldPrice} onChange={set("oldPrice")} className="input" />
           </Field>
+          <SaleFields form={form} set={set} />
           <Field label="Số lượng tồn kho">
             <input required type="number" min="0" value={form.stock} onChange={set("stock")} className="input" />
           </Field>
@@ -326,13 +397,31 @@ function ProductsAdmin() {
                       <div className="h-10 w-14 shrink-0 overflow-hidden rounded-md border border-gray-100 bg-white">
                         <ProductImage product={p} className="[&>span]:text-xl [&>span:last-child]:hidden" />
                       </div>
-                      <Link href={`/products/${p.id}`} className="font-semibold hover:text-brand">
+                      <button onClick={() => setForm(toForm(p))} className="text-left font-semibold hover:text-brand" title="Sửa giá, khuyến mãi, tồn kho...">
                         {p.name}
+                      </button>
+                      <Link href={`/products/${p.id}`} className="text-xs text-gray-400 hover:text-brand" title="Xem trang sản phẩm">
+                        ↗
                       </Link>
                     </div>
                   </td>
                   <td className="p-3">{getCategory(p.category).name}</td>
-                  <td className="p-3 text-right font-semibold">{formatPrice(p.price)}</td>
+                  <td className="p-3 text-right font-semibold">
+                    {saleStatus(p.sale) === "active" ? (
+                      <>
+                        <span className="text-price">{formatPrice(salePrice(p.price, p.sale))}</span>
+                        <span className="block text-xs font-normal text-gray-400 line-through">{formatPrice(p.price)}</span>
+                        <span className="rounded bg-brand-soft px-1.5 py-0.5 text-[11px] text-brand">🔥 {describeSale(p.sale)}</span>
+                      </>
+                    ) : (
+                      <>
+                        {formatPrice(p.price)}
+                        {saleStatus(p.sale) === "upcoming" && (
+                          <span className="block text-[11px] font-normal text-amber-600">⏰ sắp {describeSale(p.sale)}</span>
+                        )}
+                      </>
+                    )}
+                  </td>
                   <td className={`p-3 text-right ${p.stock <= LOW_STOCK ? "font-bold text-brand-dark" : ""}`}>
                     {p.stock}
                     {p.stock <= LOW_STOCK && (
@@ -355,6 +444,57 @@ function ProductsAdmin() {
           </tbody>
         </table>
       </div>
+    </div>
+  );
+}
+
+/** Ô chỉnh giảm giá theo thời gian trong form sản phẩm */
+function SaleFields({ form, set }) {
+  const preview = form.saleOn
+    ? salePrice(Number(form.price) || 0, { type: form.saleType, value: Number(form.saleValue) || 0, start: 0, end: 1 })
+    : null;
+  return (
+    <div className="space-y-3 rounded-xl border-2 border-dashed border-brand/40 bg-brand-soft/40 p-4 md:col-span-2">
+      <label className="flex items-center gap-2 font-semibold">
+        <input type="checkbox" checked={form.saleOn} onChange={set("saleOn")} className="accent-brand" />
+        🔥 Giảm giá trong một khoảng thời gian
+      </label>
+      {form.saleOn && (
+        <>
+          <div className="grid gap-3 sm:grid-cols-4">
+            <Field label="Kiểu giảm">
+              <select value={form.saleType} onChange={set("saleType")} className="input">
+                <option value="percent">Theo %</option>
+                <option value="amount">Số tiền (VNĐ)</option>
+              </select>
+            </Field>
+            <Field label={form.saleType === "percent" ? "Giảm bao nhiêu %" : "Giảm bao nhiêu đồng"}>
+              <input
+                type="number"
+                min="1"
+                max={form.saleType === "percent" ? 90 : undefined}
+                value={form.saleValue}
+                onChange={set("saleValue")}
+                className="input"
+              />
+            </Field>
+            <Field label="Bắt đầu">
+              <input type="datetime-local" value={form.saleStart} onChange={set("saleStart")} className="input" />
+            </Field>
+            <Field label="Kết thúc">
+              <input type="datetime-local" value={form.saleEnd} onChange={set("saleEnd")} className="input" />
+            </Field>
+          </div>
+          <p className="text-sm">
+            Giá trong thời gian giảm: <b className="text-price">{formatPrice(preview)}</b>{" "}
+            <span className="text-gray-400 line-through">{formatPrice(form.price)}</span>
+          </p>
+          <p className="muted text-xs">
+            Khi lưu, khách hàng thân thiết (từ {VIP_MIN_ORDERS} đơn trở lên hoặc tổng chi tiêu trên{" "}
+            {formatPrice(VIP_MIN_SPENT)}) sẽ tự động nhận thông báo trên web và qua email. Hết thời gian, giá tự trở lại bình thường.
+          </p>
+        </>
+      )}
     </div>
   );
 }

@@ -9,12 +9,14 @@ import {
   getDocs,
   query,
   setDoc,
+  updateDoc,
   where,
   writeBatch,
 } from "firebase/firestore";
 import { auth, db, isFirebaseEnabled } from "./firebase";
 import { sampleProducts } from "./sampleProducts";
 import { shippingFor } from "./shop";
+import { applySale, findVipCustomers, saleKey, saleMessage, saleStatus, thanksMessage, warrantyFor } from "./sale";
 
 const LS_PRODUCTS = "gz_products";
 const LS_ORDERS = "gz_orders";
@@ -50,20 +52,27 @@ function newId(prefix) {
 
 /* ===================== SẢN PHẨM ===================== */
 
-export async function getProducts() {
+/**
+ * Danh sách sản phẩm với giá đang áp dụng (đã tính khuyến mãi).
+ * raw = true: giữ nguyên giá gốc trong cơ sở dữ liệu (dùng cho trang quản trị).
+ */
+export async function getProducts({ raw = false } = {}) {
+  let list;
   if (isFirebaseEnabled) {
     const snap = await getDocs(collection(db, "products"));
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } else {
+    list = demoProducts();
   }
-  return demoProducts();
+  return raw ? list : list.map((p) => applySale(p));
 }
 
 export async function getProduct(id) {
   if (isFirebaseEnabled) {
     const snap = await getDoc(doc(db, "products", id));
-    return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+    return snap.exists() ? applySale({ id: snap.id, ...snap.data() }) : null;
   }
-  return demoProducts().find((p) => p.id === id) ?? null;
+  return applySale(demoProducts().find((p) => p.id === id) ?? null);
 }
 
 /** Tạo mới (không có id) hoặc cập nhật (có id). Trả về id. */
@@ -154,10 +163,11 @@ export async function createOrder({ user, items, customer, paymentMethod }) {
   // Chế độ demo: tính tương tự máy chủ nhưng trên trình duyệt
   const products = demoProducts();
   const lines = payload.items.map((i) => {
-    const p = products.find((x) => x.id === i.id);
+    const found = products.find((x) => x.id === i.id);
+    const p = found && applySale(found);
     if (!p) throw new Error("Có sản phẩm không còn bán, vui lòng cập nhật giỏ hàng.");
     if (p.stock < i.qty) throw new Error(`"${p.name}" chỉ còn ${p.stock} sản phẩm.`);
-    return { id: p.id, name: p.name, price: p.price, qty: i.qty };
+    return { id: p.id, name: p.name, price: p.price, qty: i.qty, warranty: warrantyFor(p) };
   });
   const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
   const shipping = shippingFor(subtotal);
@@ -176,6 +186,7 @@ export async function createOrder({ user, items, customer, paymentMethod }) {
     createdAt: Date.now(),
   };
   lsSet(LS_ORDERS, [created, ...lsGet(LS_ORDERS, [])]);
+  if (paymentMethod !== "vnpay") demoNotify(created.userId, thanksMessage("placed", created.id, lines));
   lsSet(
     LS_PRODUCTS,
     products.map((p) => {
@@ -233,6 +244,10 @@ export async function updateOrderStatus(id, status) {
     );
   }
   lsSet(LS_ORDERS, orders.map((o) => (o.id === id ? { ...o, status } : o)));
+  if (status === "done") {
+    const items = order.items.map((i) => ({ name: i.name, warranty: i.warranty ?? warrantyFor(i) }));
+    demoNotify(order.userId, thanksMessage("done", order.id, items));
+  }
 }
 
 /* ===================== ĐÁNH GIÁ SẢN PHẨM ===================== */
@@ -295,4 +310,55 @@ export async function saveProfile(uid, { phone, address }) {
     return;
   }
   lsSet(`gz_profile_${uid}`, data);
+}
+
+/* ===================== THÔNG BÁO ===================== */
+// Firebase: chỉ máy chủ tạo thông báo (kèm email); khách chỉ đọc và đánh dấu đã đọc.
+// Demo: lưu trong localStorage, không gửi email.
+
+const LS_NOTIFS = "gz_notifications";
+
+function demoNotify(userId, { title, body, link }) {
+  const n = { id: newId("tb"), userId, title, body, link, read: false, createdAt: Date.now() };
+  lsSet(LS_NOTIFS, [n, ...lsGet(LS_NOTIFS, [])]);
+}
+
+export async function getNotifications(uid) {
+  if (isFirebaseEnabled) {
+    const snap = await getDocs(query(collection(db, "notifications"), where("userId", "==", uid)));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort(newestFirst);
+  }
+  return lsGet(LS_NOTIFS, []).filter((n) => n.userId === uid).sort(newestFirst);
+}
+
+export async function markNotificationsRead(ids) {
+  if (!ids.length) return;
+  if (isFirebaseEnabled) {
+    await Promise.all(ids.map((id) => updateDoc(doc(db, "notifications", id), { read: true })));
+    return;
+  }
+  lsSet(LS_NOTIFS, lsGet(LS_NOTIFS, []).map((n) => (ids.includes(n.id) ? { ...n, read: true } : n)));
+}
+
+export async function deleteNotification(id) {
+  if (isFirebaseEnabled) {
+    await deleteDoc(doc(db, "notifications", id));
+    return;
+  }
+  lsSet(LS_NOTIFS, lsGet(LS_NOTIFS, []).filter((n) => n.id !== id));
+}
+
+/** Báo giảm giá cho khách thân thiết (≥ 2 đơn hoặc chi tiêu > 30 triệu). Trả về { sent, reason? } */
+export async function notifySale(productId) {
+  if (isFirebaseEnabled) return api("/api/admin/sale-notify", { productId });
+  const products = demoProducts();
+  const product = products.find((p) => p.id === productId);
+  const status = saleStatus(product?.sale);
+  if (status !== "active" && status !== "upcoming") return { sent: 0, reason: "Không có đợt giảm giá đang/sắp diễn ra." };
+  const key = saleKey(product.sale);
+  if (product.saleNotifiedKey === key) return { sent: 0, reason: "Đợt giảm giá này đã được thông báo." };
+  const vips = findVipCustomers(lsGet(LS_ORDERS, []));
+  vips.forEach((c) => demoNotify(c.userId, saleMessage(product)));
+  lsSet(LS_PRODUCTS, products.map((p) => (p.id === productId ? { ...p, saleNotifiedKey: key } : p)));
+  return { sent: vips.length };
 }

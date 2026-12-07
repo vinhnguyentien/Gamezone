@@ -45,7 +45,10 @@ Chưa cấu hình Firebase thì web chạy ở **chế độ demo**: dữ liệu
 3. (Tùy chọn) VNPay sandbox: đăng ký miễn phí tại https://sandbox.vnpayment.vn/devreg/ → điền `VNPAY_TMN_CODE`,
    `VNPAY_HASH_SECRET`. Trong trang quản lý merchant sandbox, đặt **IPN URL** là
    `https://<tên-miền-của-bạn>/api/vnpay/ipn`. Thẻ test: xem trang hướng dẫn của VNPay sandbox.
-4. Dán lại `firestore.rules` mới vào Firestore → Rules → Publish.
+4. (Tùy chọn) Email thông báo cho khách (cảm ơn khi mua hàng, báo giảm giá) qua Gmail – miễn phí:
+   bật xác minh 2 bước cho Gmail → https://myaccount.google.com/apppasswords → tạo "mật khẩu ứng dụng" 16 ký tự →
+   điền `GMAIL_USER` và `GMAIL_APP_PASSWORD`. Không điền thì khách vẫn nhận thông báo trong mục 🔔 của web.
+5. Dán lại `firestore.rules` mới vào Firestore → Rules → Publish.
 
 Bảo mật: mật khẩu do Firebase Authentication quản lý (web không lưu mật khẩu); các khóa bí mật không có tiền tố
 `NEXT_PUBLIC_` nên chỉ máy chủ đọc được; thanh toán VNPay được ký và kiểm tra bằng HMAC-SHA512.

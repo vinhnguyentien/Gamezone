@@ -9,10 +9,18 @@ import { isFirebaseEnabled } from "@/lib/firebase";
 import { formatPrice, ORDER_STATUS, PAYMENT_STATUS } from "@/lib/format";
 import { maskAddress, maskEmail, maskPhone, resizeAvatar, USERNAME_HINT, USERNAME_RE } from "@/lib/profile";
 import { PHONE_RE } from "@/lib/shop";
-import { getOrdersByUser, getProfile, saveProfile } from "@/lib/store";
+import {
+  deleteNotification,
+  getNotifications,
+  getOrdersByUser,
+  getProfile,
+  markNotificationsRead,
+  saveProfile,
+} from "@/lib/store";
 
 const TABS = [
   { id: "ho-so", icon: "👤", label: "Hồ sơ công khai", desc: "Tên người dùng và ảnh đại diện – thứ duy nhất người khác nhìn thấy" },
+  { id: "thong-bao", icon: "🔔", label: "Thông báo", desc: "Tin cảm ơn khi mua hàng và ưu đãi giảm giá dành cho bạn" },
   { id: "don-hang", icon: "🧾", label: "Đơn hàng của tôi", desc: "Danh sách tất cả đơn hàng bạn đã đặt" },
   { id: "thong-tin", icon: "🔒", label: "Thông tin cá nhân", desc: "Email, số điện thoại, địa chỉ – chỉ mình bạn xem được" },
   { id: "bao-mat", icon: "🛡️", label: "Bảo mật", desc: "Mật khẩu và quyền riêng tư" },
@@ -82,6 +90,7 @@ function Account() {
           <p className="mt-1 text-sm text-white/90">{tab.desc}</p>
         </div>
         {tab.id === "ho-so" && <PublicProfileTab />}
+        {tab.id === "thong-bao" && <NotificationsTab />}
         {tab.id === "don-hang" && <OrdersTab />}
         {tab.id === "thong-tin" && <PrivateInfoTab />}
         {tab.id === "bao-mat" && <SecurityTab />}
@@ -210,6 +219,68 @@ function PublicProfileTab() {
           Email, số điện thoại, địa chỉ và họ tên thật của bạn <b>không bao giờ</b> hiện ra cho người khác.
         </p>
       </div>
+    </div>
+  );
+}
+
+/* ===================== THÔNG BÁO ===================== */
+
+function NotificationsTab() {
+  const { user } = useAuth();
+  const [list, setList] = useState(null);
+
+  useEffect(() => {
+    getNotifications(user.uid)
+      .catch(() => [])
+      .then((items) => {
+        setList(items);
+        // Mở mục Thông báo = đã đọc hết
+        const unread = items.filter((n) => !n.read).map((n) => n.id);
+        markNotificationsRead(unread)
+          .then(() => window.dispatchEvent(new Event("gz-notifications")))
+          .catch(() => {});
+      });
+  }, [user.uid]);
+
+  async function remove(id) {
+    await deleteNotification(id).catch(() => {});
+    setList((l) => l.filter((n) => n.id !== id));
+  }
+
+  if (!list) return <div className="card muted p-6">Đang tải thông báo...</div>;
+  if (list.length === 0) {
+    return (
+      <div className="card p-10 text-center">
+        <p className="text-4xl">🔔</p>
+        <p className="mt-2">Bạn chưa có thông báo nào.</p>
+      </div>
+    );
+  }
+  return (
+    <div className="card divide-y divide-gray-100">
+      {list.map((n) => (
+        <div key={n.id} className={`flex gap-3 p-4 ${n.read ? "" : "bg-brand-soft/50"}`}>
+          <span className="text-2xl">{n.title.startsWith("🔥") ? "🏷️" : "📦"}</span>
+          <div className="min-w-0 flex-1">
+            <p className="font-bold">
+              {n.title}
+              {!n.read && <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-[10px] text-white">MỚI</span>}
+            </p>
+            <p className="mt-1 text-sm text-gray-700">{n.body}</p>
+            <div className="mt-2 flex items-center gap-4 text-xs">
+              <span className="muted">{new Date(n.createdAt).toLocaleString("vi-VN")}</span>
+              {n.link && (
+                <Link href={n.link} className="font-semibold text-brand hover:underline">
+                  Xem chi tiết →
+                </Link>
+              )}
+              <button onClick={() => remove(n.id)} className="text-gray-400 hover:text-brand">
+                Xóa
+              </button>
+            </div>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

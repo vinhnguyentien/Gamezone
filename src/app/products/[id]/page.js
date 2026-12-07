@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
@@ -8,6 +8,8 @@ import ProductImage from "@/components/ProductImage";
 import ImageCredit from "@/components/ImageCredit";
 import Reviews from "@/components/Reviews";
 import { useCart } from "@/context/CartContext";
+import { useAuth } from "@/context/AuthContext";
+import { describeSale, formatDateTime, saleStatus } from "@/lib/sale";
 import { getCategory } from "@/lib/categories";
 import { formatPrice } from "@/lib/format";
 import { getProduct, getProducts } from "@/lib/store";
@@ -25,6 +27,7 @@ function ProductDetail() {
   const { id } = useParams();
   const router = useRouter();
   const { addItem } = useCart();
+  const { isAdmin } = useAuth();
   const [product, setProduct] = useState(undefined); // undefined = đang tải
   const [related, setRelated] = useState([]);
   const [qty, setQty] = useState(1);
@@ -107,6 +110,22 @@ function ProductDetail() {
               </>
             )}
           </div>
+
+          {product.saleEnd && (
+            <p className="mt-2 inline-block rounded-lg bg-brand-soft px-3 py-1 text-sm font-semibold text-brand">
+              🔥 Đang {describeSale(product.sale)} – đến {formatDateTime(product.saleEnd)}
+            </p>
+          )}
+          {saleStatus(product.sale) === "upcoming" && (
+            <p className="mt-2 inline-block rounded-lg bg-amber-50 px-3 py-1 text-sm font-semibold text-amber-700">
+              ⏰ Sắp {describeSale(product.sale)} từ {formatDateTime(product.sale.start)}
+            </p>
+          )}
+          {isAdmin && (
+            <Link href={`/admin?edit=${product.id}`} className="btn-outline mt-3 flex w-fit text-sm">
+              ⚙️ Chỉnh giá / giảm giá (quản trị)
+            </Link>
+          )}
 
           <p className={`mt-2 text-sm font-semibold ${inStock ? "text-green-700" : "text-brand-dark"}`}>
             {inStock ? `Còn hàng (${product.stock} sản phẩm)` : "Tạm hết hàng"}

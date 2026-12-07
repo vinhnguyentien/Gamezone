@@ -1,7 +1,8 @@
-﻿"use client";
+"use client";
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { MAX_QTY_PER_ITEM } from "@/lib/shop";
+import { getProducts } from "@/lib/store";
 
 const CartContext = createContext(null);
 const LS_CART = "gz_cart";
@@ -23,6 +24,21 @@ export function CartProvider({ children }) {
     }
     setLoaded(true);
   }, []);
+
+  // Cập nhật lại giá (khuyến mãi có thể bắt đầu/kết thúc) khi mở trang
+  useEffect(() => {
+    if (!loaded) return;
+    getProducts()
+      .then((list) => {
+        const byId = Object.fromEntries(list.map((p) => [p.id, p]));
+        setItems((prev) =>
+          prev.some((i) => byId[i.id] && byId[i.id].price !== i.price)
+            ? prev.map((i) => (byId[i.id] ? { ...i, price: byId[i.id].price } : i))
+            : prev
+        );
+      })
+      .catch(() => {});
+  }, [loaded]);
 
   // Lưu giỏ hàng mỗi khi thay đổi (chỉ sau khi đã đọc xong, để không ghi đè giỏ cũ)
   useEffect(() => {

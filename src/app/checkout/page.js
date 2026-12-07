@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -65,6 +65,7 @@ export default function CheckoutPage() {
         window.location.assign(await createVnpayPayment(id));
         return;
       }
+      window.dispatchEvent(new Event("gz-notifications"));
       setDoneId(id);
     } catch (err) {
       setError("Không đặt được hàng: " + err.message);

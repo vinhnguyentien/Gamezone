@@ -46,6 +46,16 @@ service cloud.firestore {
       allow delete: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
+    // Thông báo: chỉ máy chủ tạo (cảm ơn khi mua hàng, báo giảm giá).
+    // Khách chỉ đọc thông báo của mình, đánh dấu đã đọc hoặc xóa.
+    match /notifications/{id} {
+      allow read, delete: if signedIn() && resource.data.userId == request.auth.uid;
+      allow update: if signedIn() && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read == true;
+      allow create: if false;
+    }
+
     // Hồ sơ CÔNG KHAI: chỉ có username + ảnh đại diện, ai cũng xem được.
     // Chỉ chủ tài khoản được sửa; username phải đã được giữ chỗ ở /usernames cho đúng người này.
     match /publicProfiles/{uid} {

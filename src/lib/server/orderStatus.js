@@ -3,6 +3,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { HttpError } from "./http";
 import { adminDb } from "./firebaseAdmin";
 import { cleanText } from "./validate";
+import { notifyOrderThanks } from "./notify";
 
 const STATUSES = ["pending", "shipping", "done", "cancelled"];
 
@@ -11,7 +12,7 @@ export async function changeOrderStatus(user, orderId, status) {
   const db = adminDb();
   const ref = db.collection("orders").doc(cleanText(orderId, 100));
 
-  await db.runTransaction(async (tx) => {
+  const changed = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw new HttpError(404, "Không tìm thấy đơn hàng.");
     const order = snap.data();
@@ -28,7 +29,7 @@ export async function changeOrderStatus(user, orderId, status) {
         throw new HttpError(409, "Đơn đã thanh toán online, vui lòng gọi hotline để được hoàn tiền.");
       }
     }
-    if (order.status === status) return;
+    if (order.status === status) return false;
     if (order.status === "cancelled") throw new HttpError(409, "Đơn đã hủy thì không thể mở lại.");
 
     if (status === "cancelled") {
@@ -37,7 +38,9 @@ export async function changeOrderStatus(user, orderId, status) {
       }
     }
     tx.update(ref, { status, updatedAt: Date.now() });
+    return true;
   });
+  if (changed && status === "done") await notifyOrderThanks(ref.id, "done");
 }
 
 /** Lấy đơn của chính người dùng (hoặc admin). */

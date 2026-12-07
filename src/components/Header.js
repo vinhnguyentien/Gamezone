@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useCart } from "@/context/CartContext";
 import { useAuth } from "@/context/AuthContext";
 import { CATEGORIES } from "@/lib/categories";
@@ -10,12 +10,34 @@ import { isFirebaseEnabled } from "@/lib/firebase";
 import { SHIPPING_FREE_FROM } from "@/lib/shop";
 import { formatPrice } from "@/lib/format";
 import Avatar from "@/components/Avatar";
+import { getNotifications } from "@/lib/store";
 
 export default function Header() {
   const router = useRouter();
   const [q, setQ] = useState("");
   const { count } = useCart();
   const { user, isAdmin, logout, profile } = useAuth();
+  const [unread, setUnread] = useState(0);
+
+  // Đếm thông báo chưa đọc (tải lại mỗi phút, khi quay lại tab, hoặc khi vừa đọc/đặt hàng xong)
+  useEffect(() => {
+    if (!user) return;
+    let alive = true;
+    const load = () =>
+      getNotifications(user.uid)
+        .then((list) => alive && setUnread(list.filter((n) => !n.read).length))
+        .catch(() => {});
+    load();
+    const timer = setInterval(load, 60_000);
+    window.addEventListener("gz-notifications", load);
+    window.addEventListener("focus", load);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      window.removeEventListener("gz-notifications", load);
+      window.removeEventListener("focus", load);
+    };
+  }, [user]);
 
   function onSearch(e) {
     e.preventDefault();
@@ -57,6 +79,14 @@ export default function Header() {
           )}
           {user ? (
             <>
+              <Link href="/tai-khoan?tab=thong-bao" className="relative flex flex-col items-center gap-0.5 hover:text-brand">
+                <span className="text-lg leading-none">🔔</span>THÔNG BÁO
+                {unread > 0 && (
+                  <span className="absolute -right-2 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold text-white">
+                    {unread}
+                  </span>
+                )}
+              </Link>
               <Link href="/tai-khoan?tab=don-hang" className="flex flex-col items-center gap-0.5 hover:text-brand">
                 <span className="text-lg leading-none">🧾</span>ĐƠN HÀNG
               </Link>

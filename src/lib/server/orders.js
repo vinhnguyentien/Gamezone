@@ -4,6 +4,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { HttpError } from "./http";
 import { adminDb } from "./firebaseAdmin";
 import { shippingFor } from "../shop";
+import { applySale, warrantyFor } from "../sale";
 
 export { validateOrderInput } from "./validate";
 export { changeOrderStatus, getOwnOrder } from "./orderStatus";
@@ -19,9 +20,10 @@ export async function createOrder(user, input) {
     const lines = snaps.map((snap, idx) => {
       const want = input.items[idx].qty;
       if (!snap.exists) throw new HttpError(409, "Có sản phẩm không còn bán, vui lòng cập nhật giỏ hàng.");
-      const p = snap.data();
+      // Giá đang áp dụng (đã tính khuyến mãi theo thời gian) – tính trên máy chủ
+      const p = applySale(snap.data());
       if ((p.stock ?? 0) < want) throw new HttpError(409, `"${p.name}" chỉ còn ${p.stock ?? 0} sản phẩm.`);
-      return { id: snap.id, name: p.name, price: Number(p.price) || 0, qty: want };
+      return { id: snap.id, name: p.name, price: Number(p.price) || 0, qty: want, warranty: warrantyFor(p) };
     });
 
     const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);

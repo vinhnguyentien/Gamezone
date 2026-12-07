@@ -1,6 +1,7 @@
 // Ghi nhận kết quả thanh toán VNPay vào đơn hàng (dùng chung cho Return URL và IPN).
 import { adminDb } from "./firebaseAdmin";
 import { orderIdFromTxnRef } from "./vnpay";
+import { notifyOrderThanks } from "./notify";
 
 /**
  * @returns {"ok"|"not_found"|"bad_amount"|"already"|"failed"}
@@ -10,7 +11,7 @@ export async function applyVnpayResult(params) {
   const ref = db.collection("orders").doc(orderIdFromTxnRef(params.vnp_TxnRef));
   const success = params.vnp_ResponseCode === "00" && params.vnp_TransactionStatus === "00";
 
-  return db.runTransaction(async (tx) => {
+  const result = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) return "not_found";
     const order = snap.data();
@@ -28,4 +29,6 @@ export async function applyVnpayResult(params) {
     });
     return "ok";
   });
+  if (result === "ok") await notifyOrderThanks(ref.id, "paid");
+  return result;
 }
