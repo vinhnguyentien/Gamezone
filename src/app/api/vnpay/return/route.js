@@ -15,7 +15,12 @@ export async function GET(request) {
       result = "error";
     }
   }
-  const status = result === "ok" || result === "already" ? "success" : result === "failed" ? "failed" : "invalid";
+  const status =
+    result === "ok" || result === "already"
+      ? "success"
+      : result === "failed" || result === "refund"
+        ? result
+        : "invalid";
   const order = params ? orderIdFromTxnRef(params.vnp_TxnRef) : "";
   return Response.redirect(`${url.origin}/orders?payment=${status}&order=${encodeURIComponent(order)}`, 303);
 }

@@ -4,7 +4,7 @@ import { orderIdFromTxnRef } from "./vnpay";
 import { notifyOrderThanks } from "./notify";
 
 /**
- * @returns {"ok"|"not_found"|"bad_amount"|"already"|"failed"}
+ * @returns {"ok"|"not_found"|"bad_amount"|"already"|"failed"|"refund"}
  */
 export async function applyVnpayResult(params) {
   const db = adminDb();
@@ -17,6 +17,11 @@ export async function applyVnpayResult(params) {
     const order = snap.data();
     if (Number(params.vnp_Amount) !== Math.round(order.total) * 100) return "bad_amount";
     if (order.paymentStatus === "paid") return "already";
+    // Hiếm gặp: đơn đã tự hủy vì quá hạn nhưng khách vẫn trả tiền -> ghi nhận để cửa hàng hoàn tiền
+    if (order.status === "cancelled" && success) {
+      tx.update(ref, { paymentStatus: "paid", paidAt: Date.now(), needsRefund: true, vnpayTransactionNo: params.vnp_TransactionNo ?? "" });
+      return "refund";
+    }
     if (!success) {
       tx.update(ref, { paymentStatus: "failed", vnpayResponseCode: params.vnp_ResponseCode ?? "" });
       return "failed";

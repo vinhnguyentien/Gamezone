@@ -36,6 +36,8 @@ export default function OrderCard({ order, children }) {
           <p>{order.customer.address}</p>
           {order.customer.note && <p>Ghi chú: {order.customer.note}</p>}
           <p>{PAYMENT_METHODS[order.paymentMethod]}</p>
+          {order.cancelReason === "expired" && <p className="text-amber-700">Tự hủy do quá hạn thanh toán</p>}
+          {order.needsRefund && <p className="font-semibold text-brand">⚠️ Đã trả tiền sau khi đơn bị hủy – cần hoàn tiền</p>}
         </div>
         <div className="text-right">
           {order.shipping > 0 && <p className="muted text-xs">Gồm phí ship {formatPrice(order.shipping)}</p>}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import Avatar from "@/components/Avatar";
+import VerifyEmailNotice from "@/components/VerifyEmailNotice";
 import { isFirebaseEnabled } from "@/lib/firebase";
 import { formatPrice, ORDER_STATUS, PAYMENT_STATUS } from "@/lib/format";
 import { maskAddress, maskEmail, maskPhone, resizeAvatar, USERNAME_HINT, USERNAME_RE } from "@/lib/profile";
@@ -489,6 +490,7 @@ function SecurityTab() {
 
   return (
     <div className="space-y-6">
+      {!user.emailVerified && <VerifyEmailNotice reason="đặt hàng" />}
       <div className="card space-y-3 p-6">
         <h2 className="text-lg font-bold">Mật khẩu</h2>
         <p className="text-sm text-gray-700">

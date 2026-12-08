@@ -39,10 +39,21 @@ export async function requireUser(request) {
     return {
       uid: decoded.uid,
       email: decoded.email ?? "",
-      isAdmin: Boolean(decoded.email && ADMIN_EMAILS.includes(decoded.email.toLowerCase())),
+      emailVerified: decoded.email_verified,
+      // Quản trị viên: email nằm trong danh sách VÀ đã được xác minh (chống đăng ký giả email quản trị)
+      isAdmin: Boolean(
+        decoded.email && decoded.email_verified && ADMIN_EMAILS.includes(decoded.email.toLowerCase())
+      ),
     };
   } catch {
     throw new HttpError(401, "Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại.");
+  }
+}
+
+/** Chỉ cho đặt hàng/thanh toán khi email đã được xác minh. */
+export function requireVerifiedEmail(user) {
+  if (!user.emailVerified) {
+    throw new HttpError(403, "Vui lòng xác minh email trước khi đặt hàng (kiểm tra hộp thư của bạn).");
   }
 }
 

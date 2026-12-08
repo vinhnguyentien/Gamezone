@@ -26,7 +26,7 @@ function vnTime(date = new Date()) {
   return d.toISOString().replace(/[-:T]/g, "").slice(0, 14);
 }
 
-export function buildPaymentUrl({ orderId, amount, ipAddr, returnUrl }) {
+export function buildPaymentUrl({ orderId, amount, ipAddr, returnUrl, expireAt }) {
   const now = new Date();
   const params = {
     vnp_Version: "2.1.0",
@@ -42,7 +42,7 @@ export function buildPaymentUrl({ orderId, amount, ipAddr, returnUrl }) {
     vnp_ReturnUrl: returnUrl,
     vnp_IpAddr: ipAddr || "127.0.0.1",
     vnp_CreateDate: vnTime(now),
-    vnp_ExpireDate: vnTime(new Date(now.getTime() + 15 * 60 * 1000)),
+    vnp_ExpireDate: vnTime(new Date(expireAt ?? now.getTime() + 15 * 60 * 1000)),
   };
   const query = signData(params);
   return `${PAY_URL}?${query}&vnp_SecureHash=${hmac(query)}`;

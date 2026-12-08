@@ -10,8 +10,10 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Quản trị viên: email trong danh sách VÀ đã xác minh (chống đăng ký giả email quản trị)
     function isAdmin() {
-      return signedIn() && request.auth.token.email in ['vinhdiego123@gmail.com'];
+      return signedIn() && request.auth.token.email_verified == true
+        && request.auth.token.email in ['vinhdiego123@gmail.com'];
     }
 
     // Sản phẩm: ai cũng xem được, chỉ quản trị viên được sửa.

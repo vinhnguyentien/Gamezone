@@ -1,0 +1,33 @@
+// Tự hủy đơn VNPay quá hạn chưa thanh toán để trả hàng lại vào kho
+// (tránh người xấu đặt nhiều đơn rồi không trả tiền làm sản phẩm "hết hàng").
+import { adminDb } from "./firebaseAdmin";
+import { cancelOrderTx } from "./orderStatus";
+import { ORDER_HOLD_MINUTES } from "../shop";
+
+export const HOLD_MS = ORDER_HOLD_MINUTES * 60 * 1000;
+let lastRun = 0;
+
+/** Chạy tối đa 1 lần/phút (gọi khi có người mở trang thanh toán hoặc đặt đơn). */
+export async function expireStaleVnpayOrders() {
+  if (Date.now() - lastRun < 60_000) return 0;
+  lastRun = Date.now();
+  const db = adminDb();
+  const snap = await db
+    .collection("orders")
+    .where("paymentMethod", "==", "vnpay")
+    .where("status", "==", "pending")
+    .get();
+  const stale = snap.docs.filter((d) => {
+    const o = d.data();
+    return o.paymentStatus !== "paid" && (o.createdAt ?? 0) < Date.now() - HOLD_MS;
+  });
+  let n = 0;
+  for (const d of stale) {
+    try {
+      if (await cancelOrderTx(d.ref, { reason: "expired" })) n++;
+    } catch (err) {
+      console.error("Không tự hủy được đơn", d.id, err);
+    }
+  }
+  return n;
+}

@@ -10,3 +10,8 @@ export function shippingFor(subtotal) {
 }
 
 export const PHONE_RE = /^0\d{9}$/;
+
+// Đơn VNPay chưa thanh toán sau ngần này phút sẽ tự hủy và trả lại hàng vào kho
+export const ORDER_HOLD_MINUTES = 30;
+// Mỗi khách tối đa ngần này đơn "chờ xác nhận + chưa thanh toán" cùng lúc
+export const MAX_PENDING_ORDERS = 3;

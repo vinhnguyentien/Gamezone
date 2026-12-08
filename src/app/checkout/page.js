@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import VerifyEmailNotice from "@/components/VerifyEmailNotice";
 import { useCart } from "@/context/CartContext";
 import { formatPrice, PAYMENT_METHODS } from "@/lib/format";
 import { PHONE_RE, shippingFor } from "@/lib/shop";
@@ -98,6 +99,14 @@ export default function CheckoutPage() {
   }
 
   if (loading || !user || !loaded) return <p className="p-10 text-center">Đang tải...</p>;
+
+  if (!user.emailVerified) {
+    return (
+      <div className="px-4 py-16">
+        <VerifyEmailNotice reason="đặt hàng" />
+      </div>
+    );
+  }
 
   if (items.length === 0) {
     return (

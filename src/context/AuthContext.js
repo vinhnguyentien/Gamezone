@@ -5,6 +5,7 @@ import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
   onAuthStateChanged,
+  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
@@ -18,7 +19,7 @@ const AuthContext = createContext(null);
 const LS_USER = "gz_demo_user";
 
 function toUser(u) {
-  return u ? { uid: u.uid, email: u.email, name: u.displayName || u.email } : null;
+  return u ? { uid: u.uid, email: u.email, name: u.displayName || u.email, emailVerified: Boolean(u.emailVerified) } : null;
 }
 
 // Đổi mã lỗi Firebase sang tiếng Việt
@@ -73,8 +74,9 @@ export function AuthProvider({ children }) {
     }
     try {
       // Đọc localStorage sau khi trang đã hiển thị (tránh lệch giữa server và trình duyệt)
+      const saved = JSON.parse(localStorage.getItem(LS_USER));
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setUser(JSON.parse(localStorage.getItem(LS_USER)));
+      setUser(saved ? { ...saved, emailVerified: true } : null); // chế độ demo: coi như đã xác minh
     } catch {
       setUser(null);
     }
@@ -83,7 +85,7 @@ export function AuthProvider({ children }) {
 
   // Chế độ demo: không kiểm tra mật khẩu, chỉ lưu tên + email trong trình duyệt.
   function demoSignIn(email, name) {
-    const u = { uid: `demo-${email.toLowerCase()}`, email, name: name || email };
+    const u = { uid: `demo-${email.toLowerCase()}`, email, name: name || email, emailVerified: true };
     localStorage.setItem(LS_USER, JSON.stringify(u));
     setUser(u);
   }
@@ -102,6 +104,8 @@ export function AuthProvider({ children }) {
     try {
       const cred = await createUserWithEmailAndPassword(auth, email, password);
       await updateProfile(cred.user, { displayName: name });
+      // Gửi email xác minh: phải xác minh mới đặt hàng được (chống đăng ký bằng email giả)
+      await sendEmailVerification(cred.user).catch(() => {});
       setUser(toUser({ ...cred.user, displayName: name }));
     } catch (err) {
       throw viError(err);
@@ -129,6 +133,25 @@ export function AuthProvider({ children }) {
     }
   }
 
+  /** Gửi lại email xác minh. */
+  async function sendVerification() {
+    if (!isFirebaseEnabled || !auth.currentUser) return;
+    try {
+      await sendEmailVerification(auth.currentUser);
+    } catch (err) {
+      throw viError(err);
+    }
+  }
+
+  /** Sau khi bấm link trong email: tải lại trạng thái xác minh + làm mới mã đăng nhập. Trả về true nếu đã xác minh. */
+  async function refreshVerification() {
+    if (!isFirebaseEnabled || !auth.currentUser) return true;
+    await auth.currentUser.reload();
+    await auth.currentUser.getIdToken(true);
+    setUser(toUser(auth.currentUser));
+    return auth.currentUser.emailVerified;
+  }
+
   async function updateName(name) {
     const clean = String(name).trim().slice(0, 60);
     if (!clean) throw new Error("Vui lòng nhập họ tên.");
@@ -147,9 +170,9 @@ export function AuthProvider({ children }) {
     setUser(null);
   }
 
-  const isAdmin = Boolean(
-    user && ADMIN_EMAILS.includes(user.email?.toLowerCase())
-  );
+  // Quản trị viên: email trong danh sách VÀ đã xác minh (máy chủ và Firestore rules cũng kiểm tra như vậy)
+  const isAdminEmail = Boolean(user && ADMIN_EMAILS.includes(user.email?.toLowerCase()));
+  const isAdmin = isAdminEmail && Boolean(user?.emailVerified);
 
   return (
     <AuthContext.Provider
@@ -163,6 +186,9 @@ export function AuthProvider({ children }) {
         loginWithGoogle,
         resetPassword,
         updateName,
+        sendVerification,
+        refreshVerification,
+        isAdminEmail,
         profile: user ? profile : null,
         updatePublicProfile,
       }}

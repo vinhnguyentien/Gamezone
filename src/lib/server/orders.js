@@ -3,7 +3,7 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { HttpError } from "./http";
 import { adminDb } from "./firebaseAdmin";
-import { shippingFor } from "../shop";
+import { MAX_PENDING_ORDERS, shippingFor } from "../shop";
 import { applySale, warrantyFor } from "../sale";
 
 export { validateOrderInput } from "./validate";
@@ -11,6 +11,16 @@ export { changeOrderStatus, getOwnOrder } from "./orderStatus";
 
 export async function createOrder(user, input) {
   const db = adminDb();
+
+  // Không cho giữ quá nhiều đơn chưa thanh toán cùng lúc (chống "ôm hàng" làm hết kho)
+  const pending = await db.collection("orders").where("userId", "==", user.uid).where("status", "==", "pending").get();
+  const unpaid = pending.docs.filter((d) => d.data().paymentStatus !== "paid").length;
+  if (unpaid >= MAX_PENDING_ORDERS) {
+    throw new HttpError(
+      429,
+      `Bạn đang có ${unpaid} đơn chưa thanh toán/chưa xác nhận. Vui lòng thanh toán hoặc hủy bớt trước khi đặt thêm.`
+    );
+  }
   const orderRef = db.collection("orders").doc();
 
   await db.runTransaction(async (tx) => {

@@ -21,12 +21,20 @@ import { LOW_STOCK } from "@/lib/shop";
 import { describeSale, salePrice, saleStatus, VIP_MIN_ORDERS, VIP_MIN_SPENT } from "@/lib/sale";
 import CustomersAdmin from "./CustomersAdmin";
 import ReportsAdmin from "./ReportsAdmin";
+import VerifyEmailNotice from "@/components/VerifyEmailNotice";
 
 export default function AdminPage() {
-  const { user, isAdmin, loading } = useAuth();
+  const { user, isAdmin, isAdminEmail, loading } = useAuth();
   const [tab, setTab] = useState("products");
 
   if (loading) return <p className="p-10 text-center">Đang tải...</p>;
+  if (isAdminEmail && !isAdmin) {
+    return (
+      <div className="px-4 py-16">
+        <VerifyEmailNotice reason="vào trang quản trị" />
+      </div>
+    );
+  }
   if (!user || !isAdmin) {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center">

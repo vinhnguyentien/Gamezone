@@ -43,6 +43,22 @@ export async function changeOrderStatus(user, orderId, status) {
   if (changed && status === "done") await notifyOrderThanks(ref.id, "done");
 }
 
+/** Hệ thống tự hủy đơn (quá hạn thanh toán): chỉ hủy khi đơn còn chờ và chưa trả tiền, trả hàng về kho. */
+export async function cancelOrderTx(ref, { reason }) {
+  const db = adminDb();
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) return false;
+    const order = snap.data();
+    if (order.status !== "pending" || order.paymentStatus === "paid") return false;
+    for (const i of order.items) {
+      tx.update(db.collection("products").doc(i.id), { stock: FieldValue.increment(i.qty) });
+    }
+    tx.update(ref, { status: "cancelled", cancelReason: reason, updatedAt: Date.now() });
+    return true;
+  });
+}
+
 /** Lấy đơn của chính người dùng (hoặc admin). */
 export async function getOwnOrder(user, orderId) {
   const snap = await adminDb().collection("orders").doc(cleanText(orderId, 100)).get();
