@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import VerifyEmailNotice from "@/components/VerifyEmailNotice";
 import { useCart } from "@/context/CartContext";
-import { formatPrice, PAYMENT_METHODS } from "@/lib/format";
+import { CHECKOUT_METHODS, formatPrice, PAYMENT_METHODS } from "@/lib/format";
 import { PHONE_RE, shippingFor } from "@/lib/shop";
 import { createOrder, createVnpayPayment, getProfile, getServerConfig, saveProfile } from "@/lib/store";
 
@@ -42,7 +42,7 @@ export default function CheckoutPage() {
   }, [user]);
 
   const shipping = shippingFor(total);
-  const methods = Object.entries(PAYMENT_METHODS).filter(([k]) => k !== "vnpay" || vnpayOn);
+  const methods = CHECKOUT_METHODS.filter((k) => k !== "vnpay" || vnpayOn).map((k) => [k, PAYMENT_METHODS[k]]);
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -187,12 +187,6 @@ export default function CheckoutPage() {
               </label>
             ))}
           </div>
-          {form.paymentMethod === "bank" && (
-            <p className="rounded-lg border-2 border-gray-200 bg-gray-50 p-3 text-sm">
-              Sau khi đặt hàng, vui lòng chuyển khoản với nội dung là <b>mã đơn hàng</b>. (Đồ án thực tập –
-              không chuyển tiền thật.)
-            </p>
-          )}
           {form.paymentMethod === "vnpay" && (
             <p className="rounded-lg border-2 border-gray-200 bg-gray-50 p-3 text-sm">
               Bạn sẽ được chuyển sang cổng <b>VNPay (môi trường thử nghiệm)</b> để thanh toán bằng thẻ test, không

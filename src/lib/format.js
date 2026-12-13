@@ -1,4 +1,4 @@
-﻿export function formatPrice(value) {
+export function formatPrice(value) {
   return new Intl.NumberFormat("vi-VN", {
     style: "currency",
     currency: "VND",
@@ -20,9 +20,12 @@ export const ORDER_STATUS = {
 
 export const PAYMENT_METHODS = {
   cod: "Thanh toán khi nhận hàng (COD)",
-  bank: "Chuyển khoản ngân hàng",
+  bank: "Chuyển khoản ngân hàng", // chỉ để hiển thị đơn cũ, không còn chọn được khi đặt hàng
   vnpay: "Thanh toán online qua VNPay (thẻ ATM, thẻ quốc tế, QR)",
 };
+
+// Phương thức khách được chọn khi thanh toán (VNPay đã có chuyển khoản/quét QR, xác nhận tự động)
+export const CHECKOUT_METHODS = ["cod", "vnpay"];
 
 export const PAYMENT_STATUS = {
   unpaid: { label: "Chưa thanh toán", color: "bg-gray-100 text-gray-700" },

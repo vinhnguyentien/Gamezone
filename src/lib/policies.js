@@ -21,7 +21,7 @@ export const POLICIES = [
         h: "2. Xác nhận đơn hàng",
         p: [
           "Sau khi đặt hàng thành công, đơn ở trạng thái “Chờ xác nhận”. Nhân viên sẽ gọi điện xác nhận trong vòng 30 phút (trong giờ làm việc). Đơn đặt sau 21:00 được xác nhận vào sáng hôm sau.",
-          "Với đơn có giá trị từ 30.000.000đ, cửa hàng có thể đề nghị đặt cọc 10% hoặc thanh toán trước qua chuyển khoản/VNPay.",
+          "Với đơn có giá trị từ 30.000.000đ, cửa hàng có thể đề nghị đặt cọc 10% hoặc thanh toán trước qua VNPay.",
         ],
       },
       {
@@ -60,7 +60,6 @@ export const POLICIES = [
         h: "1. Hình thức thanh toán",
         list: [
           "Thanh toán khi nhận hàng (COD): trả tiền mặt hoặc chuyển khoản cho nhân viên giao hàng.",
-          "Chuyển khoản ngân hàng: ghi nội dung là mã đơn hàng; đơn được xử lý sau khi nhận đủ tiền.",
           "Thanh toán online qua VNPay: thẻ ATM nội địa, thẻ Visa/Master/JCB, quét mã QR.",
           "Trả góp 0% qua thẻ tín dụng cho đơn từ 3.000.000đ, kỳ hạn 6 – 12 tháng (tùy ngân hàng).",
         ],

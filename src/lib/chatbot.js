@@ -124,7 +124,7 @@ export function reply(message, products, user) {
   }
   if (has(t, ["thanh toan", "chuyen khoan", "cod", "tien mat", "vnpay"])) {
     return {
-      text: "Bạn có thể thanh toán khi nhận hàng (COD), chuyển khoản ngân hàng hoặc thanh toán online qua VNPay. Chọn ở bước Thanh toán nhé.",
+      text: "Bạn có thể thanh toán khi nhận hàng (COD) hoặc thanh toán online qua VNPay (thẻ ATM, thẻ quốc tế, quét QR bằng app ngân hàng). Chọn ở bước Thanh toán nhé.",
       links: [{ href: "/chinh-sach/thanh-toan-van-chuyen", label: "Xem chi tiết" }],
     };
   }
