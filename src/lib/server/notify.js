@@ -44,6 +44,18 @@ async function sendEmail(to, { title, body, link }) {
   return true;
 }
 
+/** Báo cho quản trị viên qua email (khách cần gặp nhân viên, để lại số điện thoại...). */
+export async function notifyAdmin({ title, body, link }) {
+  const to = (process.env.NEXT_PUBLIC_ADMIN_EMAILS || "").split(",")[0]?.trim();
+  if (!to) return false;
+  try {
+    return await sendEmail(to, { title, body, link });
+  } catch (err) {
+    console.error("Không gửi được email cho quản trị viên:", err.message);
+    return false;
+  }
+}
+
 /** Lưu thông báo + gửi email. Lỗi gửi email không làm hỏng thao tác chính. */
 async function pushNotification({ userId, email, title, body, link }) {
   await adminDb().collection("notifications").add({ userId, title, body, link, read: false, createdAt: Date.now() });
@@ -75,7 +87,7 @@ export async function notifyOrderThanks(orderId, kind) {
 }
 
 /**
- * Báo giảm giá cho khách thân thiết (≥ 2 đơn hoặc chi tiêu > 30 triệu).
+ * Báo giảm giá cho khách thân thiết (≥ 2 đơn hoặc chi tiêu > 30 triệu) và khách đã thêm sản phẩm vào Yêu thích.
  * Mỗi đợt giảm giá chỉ báo 1 lần (lưu saleNotifiedKey trên sản phẩm).
  */
 export async function notifySaleToVips(productId) {
@@ -91,8 +103,16 @@ export async function notifySaleToVips(productId) {
 
   const orders = (await db.collection("orders").get()).docs.map((d) => d.data());
   const vips = findVipCustomers(orders);
+  // Thêm khách đã bấm ❤️ Yêu thích sản phẩm này (không trùng với khách thân thiết)
+  const fans = (await db.collection("wishlists").where("ids", "array-contains", product.id).get()).docs
+    .map((d) => ({ userId: d.id, email: d.data().email }))
+    .filter((f) => !vips.some((v) => v.userId === f.userId));
   const message = saleMessage(product);
+  const fanMessage = { ...message, body: message.body.replace("Ưu đãi gửi riêng cho khách hàng thân thiết – cảm ơn quý khách đã luôn ủng hộ!", "Sản phẩm trong danh sách Yêu thích của bạn đang được giảm giá!") };
   await ref.update({ saleNotifiedKey: key });
-  const results = await Promise.allSettled(vips.map((c) => pushNotification({ userId: c.userId, email: c.email, ...message })));
+  const results = await Promise.allSettled([
+    ...vips.map((c) => pushNotification({ userId: c.userId, email: c.email, ...message })),
+    ...fans.map((c) => pushNotification({ userId: c.userId, email: c.email, ...fanMessage })),
+  ]);
   return { sent: results.filter((r) => r.status === "fulfilled").length, price: applySale(product).price };
 }

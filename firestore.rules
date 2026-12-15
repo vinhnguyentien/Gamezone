@@ -88,6 +88,49 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    // Hỏi đáp sản phẩm: ai cũng xem; khách đăng nhập đặt câu hỏi (chưa có trả lời);
+    // chỉ quản trị viên được trả lời; người hỏi hoặc quản trị viên được xóa.
+    match /questions/{id} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['productId', 'userId', 'userName', 'question', 'answer', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.productId is string
+        && exists(/databases/$(database)/documents/products/$(request.resource.data.productId))
+        && request.resource.data.question is string
+        && request.resource.data.question.size() >= 5 && request.resource.data.question.size() <= 500
+        && request.resource.data.userName is string && request.resource.data.userName.size() <= 60
+        && request.resource.data.answer == ''
+        && request.resource.data.createdAt is int;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer', 'answeredAt'])
+        && request.resource.data.answer is string && request.resource.data.answer.size() <= 1000;
+      allow delete: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // Danh sách yêu thích: chỉ chủ tài khoản đọc/ghi (máy chủ đọc để báo khi sản phẩm yêu thích giảm giá).
+    match /wishlists/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['ids', 'email', 'updatedAt'])
+        && request.resource.data.ids is list && request.resource.data.ids.size() <= 100
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.updatedAt is int;
+    }
+
+    // Cuộc trò chuyện với trợ lý AI: chỉ máy chủ tạo và ghi tin nhắn của khách/AI.
+    // Mã cuộc trò chuyện là chuỗi ngẫu nhiên 24 ký tự chỉ trình duyệt của khách biết -> khách chỉ được
+    // ĐỌC ĐÚNG 1 cuộc theo mã (get), không được liệt kê (list). Quản trị viên xem tất cả và trả lời.
+    match /conversations/{id} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['messages', 'status', 'staffUnread', 'updatedAt', 'lastText'])
+        && request.resource.data.status in ['bot', 'waiting', 'human', 'closed'];
+      allow create, delete: if false;
+    }
+
     // Hồ sơ RIÊNG TƯ (SĐT, địa chỉ): chỉ chủ tài khoản đọc/ghi.
     match /users/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
