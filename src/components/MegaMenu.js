@@ -12,7 +12,6 @@ import ProductImage from "./ProductImage";
 const EXTRA = [
   { key: "/build-pc", label: "🧩 Build PC", href: "/build-pc" },
   { key: "used", label: "Hàng cũ", href: "/products?used=1" },
-  { key: "/tin-tuc", label: "Tin tức", href: "/tin-tuc" },
 ];
 
 /** Thanh danh mục; rê chuột (hoặc Tab bàn phím) vào 1 danh mục sẽ mở bảng hãng, mức giá, sản phẩm nổi bật. */
@@ -54,7 +53,7 @@ export default function MegaMenu({ active }) {
 
   return (
     <div className="relative" onMouseLeave={leave}>
-      <nav aria-label="Danh mục sản phẩm" className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-2">
+      <nav aria-label="Danh mục sản phẩm" className="no-scrollbar mx-auto flex max-w-7xl gap-1 overflow-x-auto px-2">
         {item("all", "Tất cả", "/products", false)}
         {CATEGORIES.map((c) => item(c.slug, c.name, `/products?category=${c.slug}`, true))}
         {EXTRA.map((e) => item(e.key, e.label, e.href, false))}

@@ -39,6 +39,13 @@ body {
   .muted {
     @apply text-gray-500;
   }
+  /* Thanh cuộn ngang ẩn (vẫn cuộn được bằng chuột/cảm ứng) */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
   /* Ô ảnh minh họa khi sản phẩm chưa có ảnh */
   .tile {
     @apply bg-slate-700;

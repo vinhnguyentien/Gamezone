@@ -48,6 +48,14 @@ export const POLICIES = [
           "Cửa hàng có quyền hủy đơn khi thông tin liên hệ không chính xác, không liên lạc được sau 3 lần gọi hoặc sản phẩm hết hàng đột xuất (sẽ thông báo và hoàn tiền 100%).",
         ],
       },
+      {
+        h: "6. Ưu đãi Học sinh – Sinh viên (HSSV)",
+        list: [
+          "Giảm thêm 3% (tối đa 500.000đ) cho laptop, PC lắp sẵn và linh kiện PC.",
+          "Xuất trình thẻ học sinh/sinh viên còn hạn (hoặc giấy xác nhận của trường) khi nhận hàng; nhân viên trừ trực tiếp vào số tiền thu khi giao (COD) hoặc hoàn lại phần chênh lệch (VNPay).",
+          "Không cộng dồn với flash sale; mỗi thẻ áp dụng 1 lần/tháng.",
+        ],
+      },
     ],
   },
   {
@@ -61,7 +69,7 @@ export const POLICIES = [
         list: [
           "Thanh toán khi nhận hàng (COD): trả tiền mặt hoặc chuyển khoản cho nhân viên giao hàng.",
           "Thanh toán online qua VNPay: thẻ ATM nội địa, thẻ Visa/Master/JCB, quét mã QR.",
-          "Trả góp 0% qua thẻ tín dụng cho đơn từ 3.000.000đ, kỳ hạn 6 – 12 tháng (tùy ngân hàng).",
+          "Trả góp qua thẻ tín dụng cho đơn từ 3.000.000đ, kỳ hạn 6 – 12 tháng (tùy ngân hàng), làm trực tiếp với nhân viên – website chưa trả góp tự động.",
         ],
       },
       {
@@ -155,7 +163,8 @@ export const POLICIES = [
             ["Laptop gaming", "12 – 24 tháng", "Trung tâm bảo hành chính hãng hoặc qua cửa hàng"],
             ["Máy chơi game (PlayStation, Xbox, Nintendo)", "12 tháng", "Tại cửa hàng"],
             ["Tay cầm, tai nghe, bàn phím, chuột", "6 – 12 tháng", "Tại cửa hàng"],
-            ["Màn hình", "24 – 36 tháng", "Trung tâm bảo hành chính hãng"],
+            ["Linh kiện PC (CPU, mainboard, RAM, VGA, nguồn...)", "36 tháng", "Tại cửa hàng hoặc hãng"],
+            ["Màn hình", "24 tháng", "Trung tâm bảo hành chính hãng"],
             ["Máy đã qua sử dụng", "3 tháng", "Tại cửa hàng"],
             ["Đĩa game", "Đổi đĩa lỗi trong 7 ngày", "Tại cửa hàng"],
           ],
@@ -212,6 +221,80 @@ export const POLICIES = [
     ],
   },
 ];
+
+POLICIES.push(
+  {
+    slug: "bao-mat",
+    title: "Chính sách bảo mật thông tin",
+    icon: "🔒",
+    summary: "Website thu thập thông tin gì, dùng để làm gì và bảo vệ thông tin của bạn ra sao.",
+    sections: [
+      {
+        h: "1. Thông tin thu thập",
+        list: [
+          "Tài khoản: email, tên hiển thị (username) và ảnh đại diện.",
+          "Khi đặt hàng: họ tên, số điện thoại, địa chỉ nhận hàng, ghi chú.",
+          "Nội dung trò chuyện với Trợ lý AI/nhân viên tư vấn (để hỗ trợ và cải thiện dịch vụ).",
+          "Website KHÔNG lưu số thẻ, mật khẩu ngân hàng hay mã OTP – thanh toán thực hiện trên trang của VNPay.",
+        ],
+      },
+      {
+        h: "2. Mục đích sử dụng",
+        list: [
+          "Xử lý, giao hàng và chăm sóc sau bán hàng (bảo hành, đổi trả).",
+          "Gửi thông báo đơn hàng, cảm ơn và thông tin giảm giá cho khách thân thiết hoặc sản phẩm trong danh sách Yêu thích.",
+          "Tin nhắn gửi Trợ lý AI được xử lý bởi dịch vụ AI của Anthropic (Claude) để trả lời; không gửi kèm địa chỉ hay số điện thoại của bạn.",
+        ],
+      },
+      {
+        h: "3. Bảo vệ thông tin",
+        list: [
+          "Thông tin cá nhân (SĐT, địa chỉ) chỉ chủ tài khoản xem được; người khác chỉ thấy username và ảnh đại diện.",
+          "Dữ liệu truyền qua HTTPS; quyền truy cập cơ sở dữ liệu được kiểm soát bằng Firestore Security Rules.",
+          "Khóa bí mật (VNPay, email, AI) chỉ nằm trên máy chủ, không bao giờ gửi xuống trình duyệt.",
+        ],
+      },
+      {
+        h: "4. Quyền của bạn",
+        list: [
+          "Xem, sửa thông tin cá nhân trong trang Tài khoản.",
+          `Yêu cầu xóa tài khoản và dữ liệu: gửi email tới ${CONTACT.email}.`,
+        ],
+      },
+    ],
+  },
+  {
+    slug: "cookie",
+    title: "Cài đặt cookie và lưu trữ",
+    icon: "🍪",
+    summary: "Website lưu những gì trên trình duyệt của bạn và cách xóa.",
+    sections: [
+      {
+        h: "1. Website dùng gì",
+        p: [
+          "Website KHÔNG dùng cookie quảng cáo hay theo dõi của bên thứ ba. Chỉ lưu những dữ liệu cần thiết trên trình duyệt (localStorage) để các tính năng hoạt động.",
+        ],
+        table: {
+          head: ["Dữ liệu", "Mục đích"],
+          rows: [
+            ["Giỏ hàng", "Giữ sản phẩm trong giỏ khi tải lại trang"],
+            ["Yêu thích, So sánh, Đã xem gần đây", "Lưu danh sách cá nhân của bạn"],
+            ["Cuộc trò chuyện với Trợ lý", "Hiện lại lịch sử chat khi mở lại trang"],
+            ["Phiên đăng nhập (Firebase)", "Giữ trạng thái đăng nhập"],
+            ["Cấu hình Build PC đã lưu", "Mở lại cấu hình bạn đã lưu"],
+          ],
+        },
+      },
+      {
+        h: "2. Cách xóa",
+        list: [
+          "Đăng xuất để xóa phiên đăng nhập.",
+          "Xóa dữ liệu trang web trong phần Cài đặt của trình duyệt (Quyền riêng tư → Xóa dữ liệu duyệt web) để xóa toàn bộ dữ liệu đã lưu.",
+        ],
+      },
+    ],
+  }
+);
 
 export function getPolicy(slug) {
   return POLICIES.find((p) => p.slug === slug) ?? null;

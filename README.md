@@ -48,7 +48,13 @@ Chưa cấu hình Firebase thì web chạy ở **chế độ demo**: dữ liệu
 4. (Tùy chọn) Email thông báo cho khách (cảm ơn khi mua hàng, báo giảm giá) qua Gmail – miễn phí:
    bật xác minh 2 bước cho Gmail → https://myaccount.google.com/apppasswords → tạo "mật khẩu ứng dụng" 16 ký tự →
    điền `GMAIL_USER` và `GMAIL_APP_PASSWORD`. Không điền thì khách vẫn nhận thông báo trong mục 🔔 của web.
-5. Dán lại `firestore.rules` mới vào Firestore → Rules → Publish.
+5. (Tùy chọn) Trợ lý AI cho chatbox: tạo khóa API tại https://console.anthropic.com (trả phí theo lượt dùng) →
+   điền `ANTHROPIC_API_KEY`. Có thể đổi mô hình bằng `ANTHROPIC_MODEL` (mặc định `claude-opus-5-5`; rẻ hơn:
+   `claude-haiku-5-5`). Không điền thì chatbox tự dùng bộ trả lời theo luật có sẵn (miễn phí).
+6. (Tùy chọn) Đăng nhập bằng Google: Firebase Console → Authentication → Sign-in method → bật **Google**;
+   kiểm tra tên miền Vercel có trong **Authorized domains**.
+7. Dán lại `firestore.rules` mới vào Firestore → Rules → Publish.
+8. Đăng nhập tài khoản admin → Quản trị → bấm **➕ Nạp sản phẩm mới** để thêm sản phẩm mới mà không ghi đè dữ liệu cũ.
 
 Bảo mật: mật khẩu do Firebase Authentication quản lý (web không lưu mật khẩu); các khóa bí mật không có tiền tố
 `NEXT_PUBLIC_` nên chỉ máy chủ đọc được; thanh toán VNPay được ký và kiểm tra bằng HMAC-SHA512.

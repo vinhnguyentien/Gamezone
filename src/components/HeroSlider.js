@@ -23,7 +23,7 @@ const SLIDES = [
   {
     img: bannerImages.ps5, mode: "contain", badge: "PlayStation 5",
     title: "PS5 chính hãng – sẵn hàng",
-    text: "Đủ phiên bản Slim, Digital và PS5 Pro. Trả góp 0%, giao nhanh 2 giờ nội thành.",
+    text: "Đủ phiên bản Slim, Digital và PS5 Pro. Hỗ trợ trả góp qua thẻ tín dụng, giao nhanh 2 giờ nội thành.",
     href: "/products?category=playstation", cta: "Mua PS5",
   },
   {

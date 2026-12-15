@@ -73,6 +73,10 @@ export function reply(message, products, user) {
   const name = user?.name && !user.name.includes("@") ? ` ${user.name}` : "";
 
   if (!t) return { text: "Bạn cần mình giúp gì nè? 😊", quick: QUICK_REPLIES };
+  if (wantsHuman(t)) {
+    return { text: "Mình sẽ chuyển bạn sang nhân viên tư vấn nhé, vui lòng đợi trong giây lát 🙏", handoff: true };
+  }
+
 
   if (has(t, ["cam on", "thank", "thanks", "tks"])) {
     return { text: "Không có gì ạ! Chúc bạn mua sắm vui vẻ 🎮 Cần gì cứ nhắn mình nhé." };
@@ -108,7 +112,7 @@ export function reply(message, products, user) {
     };
   }
   if (has(t, ["tra gop", "gop", "tra truoc"])) {
-    return { text: "💳 Cửa hàng hỗ trợ trả góp 0% qua thẻ tín dụng cho đơn từ 3 triệu, kỳ hạn 6–12 tháng." };
+    return { text: "💳 Trả góp qua thẻ tín dụng (đơn từ 3 triệu, kỳ hạn 6–12 tháng) được làm trực tiếp với nhân viên – website chưa trả góp tự động. Xem chi tiết tại trang /tra-gop hoặc bấm \"Chuyển sang nhân viên tư vấn\"." };
   }
   if (has(t, ["thanh toan", "chuyen khoan", "cod", "tien mat", "vnpay"])) {
     return {
@@ -159,9 +163,6 @@ export function reply(message, products, user) {
         ? ["Laptop dưới 20 triệu", "Laptop 20 – 30 triệu", "Laptop cho sinh viên đồ họa"]
         : ["PC gaming 15 triệu", "PC gaming 25 triệu", "PC chơi game AAA 40 triệu"],
     };
-  }
-  if (wantsHuman(t)) {
-    return { text: "Mình sẽ chuyển bạn sang nhân viên tư vấn nhé, vui lòng đợi trong giây lát 🙏", handoff: true };
   }
   if (has(t, ["lien he", "hotline", "sdt", "so dien thoai", "dia chi", "cua hang o dau", "gio mo cua", "showroom"])) {
     return {
