@@ -3,7 +3,7 @@ export default function ImageCredit({ credit, className = "" }) {
   if (!credit) return null;
   return (
     <p className={`muted text-xs ${className}`}>
-      Ảnh:{" "}
+      {credit.similar ? "Ảnh minh họa (có thể khác mẫu thực tế): " : "Ảnh: "}
       <a href={credit.page} target="_blank" rel="noopener noreferrer" className="underline hover:text-brand">
         {credit.author}
       </a>{" "}

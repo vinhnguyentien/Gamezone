@@ -171,6 +171,12 @@ export async function syncSampleProducts() {
     }
     // Không ghi đè đợt giảm giá admin đang đặt
     if (patch.sale && existing.sale) delete patch.sale;
+    // Thay ảnh vẽ minh họa bằng ảnh chụp (kèm nguồn) – chỉ khi admin chưa tự đổi ảnh
+    const drawn = !existing.image || existing.image === `/products/${id}.svg`;
+    if (drawn && data.imageCredit && data.image !== existing.image) {
+      patch.image = data.image;
+      patch.imageCredit = data.imageCredit;
+    }
     if (Object.keys(patch).length) {
       writes.push([id, patch, true]);
       updated++;
