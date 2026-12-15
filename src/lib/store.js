@@ -7,6 +7,9 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
+  onSnapshot,
+  orderBy,
   query,
   setDoc,
   updateDoc,
@@ -17,6 +20,7 @@ import { auth, db, isFirebaseEnabled } from "./firebase";
 import { sampleProducts } from "./sampleProducts";
 import { shippingFor } from "./shop";
 import { applySale, findVipCustomers, saleKey, saleMessage, saleStatus, thanksMessage, warrantyFor } from "./sale";
+import { flashUpdate, priceLines } from "./pricing";
 
 const LS_PRODUCTS = "gz_products";
 const LS_ORDERS = "gz_orders";
@@ -56,14 +60,29 @@ function newId(prefix) {
  * Danh sách sản phẩm với giá đang áp dụng (đã tính khuyến mãi).
  * raw = true: giữ nguyên giá gốc trong cơ sở dữ liệu (dùng cho trang quản trị).
  */
-export async function getProducts({ raw = false } = {}) {
-  let list;
+// Bộ nhớ tạm 60 giây: nhiều thành phần (đầu trang, chatbot, trang chủ) cùng cần danh sách sản phẩm,
+// chỉ tải 1 lần thay vì mỗi thành phần tải riêng. Sửa/xóa sản phẩm, đặt hàng thì xóa bộ nhớ tạm.
+let cache = null; // { at, promise }
+const CACHE_MS = 60_000;
+
+export function invalidateProducts() {
+  cache = null;
+}
+
+async function loadRawProducts() {
   if (isFirebaseEnabled) {
     const snap = await getDocs(collection(db, "products"));
-    list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  } else {
-    list = demoProducts();
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   }
+  return demoProducts();
+}
+
+export async function getProducts({ raw = false } = {}) {
+  if (!cache || Date.now() - cache.at > CACHE_MS) {
+    cache = { at: Date.now(), promise: loadRawProducts() };
+    cache.promise.catch(() => (cache = null));
+  }
+  const list = await cache.promise;
   return raw ? list : list.map((p) => applySale(p));
 }
 
@@ -77,13 +96,14 @@ export async function getProduct(id) {
 
 /** Tạo mới (không có id) hoặc cập nhật (có id). Trả về id. */
 export async function saveProduct(product) {
+  invalidateProducts();
   const { id, ...data } = product;
   if (isFirebaseEnabled) {
     if (id) {
       await setDoc(doc(db, "products", id), data, { merge: true });
       return id;
     }
-    const ref = await addDoc(collection(db, "products"), data);
+    const ref = await addDoc(collection(db, "products"), { ...data, addedAt: Date.now() });
     return ref.id;
   }
   const products = demoProducts();
@@ -94,12 +114,13 @@ export async function saveProduct(product) {
     );
     return id;
   }
-  const created = { id: newId("sp"), ...data };
+  const created = { id: newId("sp"), ...data, addedAt: Date.now() };
   lsSet(LS_PRODUCTS, [created, ...products]);
   return created.id;
 }
 
 export async function deleteProduct(id) {
+  invalidateProducts();
   if (isFirebaseEnabled) {
     await deleteDoc(doc(db, "products", id));
     return;
@@ -112,6 +133,7 @@ export async function deleteProduct(id) {
 
 /** Nạp (hoặc khôi phục) toàn bộ sản phẩm mẫu. */
 export async function seedProducts() {
+  invalidateProducts();
   if (isFirebaseEnabled) {
     const batch = writeBatch(db);
     for (const { id, ...data } of sampleProducts) {
@@ -121,6 +143,54 @@ export async function seedProducts() {
     return;
   }
   lsSet(LS_PRODUCTS, sampleProducts);
+}
+
+// Trường thông tin "mới" được bổ sung cho sản phẩm đã có mà KHÔNG đụng tới giá, tồn kho, ảnh admin đã sửa
+const SYNC_FIELDS = ["gifts", "bundles", "part", "addedAt", "sale"];
+
+/**
+ * Đồng bộ dữ liệu mẫu an toàn: thêm sản phẩm mẫu còn thiếu; với sản phẩm đã có chỉ bổ sung
+ * các trường còn trống (quà tặng, mua kèm, thông số Build PC, flash sale...). Trả về { added, updated }.
+ */
+export async function syncSampleProducts() {
+  invalidateProducts();
+  const current = Object.fromEntries((await loadRawProducts()).map((p) => [p.id, p]));
+  const writes = [];
+  let added = 0;
+  let updated = 0;
+  for (const { id, ...data } of sampleProducts) {
+    const existing = current[id];
+    if (!existing) {
+      writes.push([id, data, false]);
+      added++;
+      continue;
+    }
+    const patch = {};
+    for (const key of SYNC_FIELDS) {
+      if (data[key] !== undefined && existing[key] === undefined) patch[key] = data[key];
+    }
+    // Không ghi đè đợt giảm giá admin đang đặt
+    if (patch.sale && existing.sale) delete patch.sale;
+    if (Object.keys(patch).length) {
+      writes.push([id, patch, true]);
+      updated++;
+    }
+  }
+  if (isFirebaseEnabled) {
+    for (let i = 0; i < writes.length; i += 400) {
+      const batch = writeBatch(db);
+      for (const [id, data, merge] of writes.slice(i, i + 400)) {
+        batch.set(doc(db, "products", id), data, merge ? { merge: true } : {});
+      }
+      await batch.commit();
+    }
+  } else {
+    const byId = new Map(demoProducts().map((p) => [p.id, p]));
+    for (const [id, data] of writes) byId.set(id, { ...(byId.get(id) ?? {}), id, ...data });
+    lsSet(LS_PRODUCTS, [...byId.values()]);
+  }
+  invalidateProducts();
+  return { added, updated };
 }
 
 /* ===================== ĐƠN HÀNG ===================== */
@@ -155,20 +225,20 @@ export async function getServerConfig() {
  * @param {{ user, items: {id,qty}[], customer, paymentMethod }} input
  */
 export async function createOrder({ user, items, customer, paymentMethod }) {
-  const payload = { items: items.map(({ id, qty }) => ({ id, qty })), customer, paymentMethod };
+  const payload = {
+    items: items.map(({ id, qty, with: w }) => (w ? { id, qty, with: w } : { id, qty })),
+    customer,
+    paymentMethod,
+  };
   if (isFirebaseEnabled) {
     const { id } = await api("/api/orders", payload);
+    invalidateProducts();
     return id;
   }
-  // Chế độ demo: tính tương tự máy chủ nhưng trên trình duyệt
+  // Chế độ demo: tính giống hệt máy chủ nhưng trên trình duyệt
   const products = demoProducts();
-  const lines = payload.items.map((i) => {
-    const found = products.find((x) => x.id === i.id);
-    const p = found && applySale(found);
-    if (!p) throw new Error("Có sản phẩm không còn bán, vui lòng cập nhật giỏ hàng.");
-    if (p.stock < i.qty) throw new Error(`"${p.name}" chỉ còn ${p.stock} sản phẩm.`);
-    return { id: p.id, name: p.name, price: p.price, qty: i.qty, warranty: warrantyFor(p) };
-  });
+  const byId = Object.fromEntries(products.map((p) => [p.id, p]));
+  const { lines, stockUse, flashUse } = priceLines(payload.items, byId);
   const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
   const shipping = shippingFor(subtotal);
   const created = {
@@ -190,10 +260,12 @@ export async function createOrder({ user, items, customer, paymentMethod }) {
   lsSet(
     LS_PRODUCTS,
     products.map((p) => {
-      const l = lines.find((x) => x.id === p.id);
-      return l ? { ...p, stock: p.stock - l.qty } : p;
+      const qty = stockUse.get(p.id);
+      if (!qty) return p;
+      return { ...p, stock: p.stock - qty, sold: (p.sold ?? 0) + qty, ...flashUpdate(p, flashUse.get(p.id) ?? 0) };
     })
   );
+  invalidateProducts();
   return created.id;
 }
 
@@ -238,12 +310,13 @@ export async function updateOrderStatus(id, status) {
     lsSet(
       LS_PRODUCTS,
       demoProducts().map((p) => {
-        const item = order.items.find((i) => i.id === p.id);
-        return item ? { ...p, stock: p.stock + item.qty } : p;
+        const qty = order.items.filter((i) => i.id === p.id).reduce((s, i) => s + i.qty, 0);
+        return qty ? { ...p, stock: p.stock + qty, sold: Math.max(0, (p.sold ?? 0) - qty) } : p;
       })
     );
   }
   lsSet(LS_ORDERS, orders.map((o) => (o.id === id ? { ...o, status } : o)));
+  invalidateProducts();
   if (status === "done") {
     const items = order.items.map((i) => ({ name: i.name, warranty: i.warranty ?? warrantyFor(i) }));
     demoNotify(order.userId, thanksMessage("done", order.id, items));
@@ -261,6 +334,15 @@ export async function getReviews(productId) {
     return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort(newestFirst);
   }
   return lsGet(LS_REVIEWS, []).filter((r) => r.productId === productId).sort(newestFirst);
+}
+
+/** Đánh giá mới nhất trên toàn cửa hàng (mục "Khách hàng nói gì" ở trang chủ). */
+export async function getLatestReviews(count = 6) {
+  if (isFirebaseEnabled) {
+    const snap = await getDocs(query(collection(db, "reviews"), orderBy("createdAt", "desc"), limit(count)));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+  return lsGet(LS_REVIEWS, []).sort(newestFirst).slice(0, count);
 }
 
 export async function saveReview(user, productId, rating, comment) {
@@ -286,6 +368,53 @@ export async function deleteReview(id) {
     return;
   }
   lsSet(LS_REVIEWS, lsGet(LS_REVIEWS, []).filter((r) => r.id !== id));
+}
+
+/* ===================== HỎI ĐÁP SẢN PHẨM ===================== */
+// Khách đăng nhập đặt câu hỏi; chỉ quản trị viên được trả lời (Firestore rules kiểm tra).
+
+const LS_QUESTIONS = "gz_questions";
+
+export async function getQuestions(productId) {
+  if (isFirebaseEnabled) {
+    const snap = await getDocs(query(collection(db, "questions"), where("productId", "==", productId)));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort(newestFirst);
+  }
+  return lsGet(LS_QUESTIONS, []).filter((q) => q.productId === productId).sort(newestFirst);
+}
+
+export async function askQuestion(user, userName, productId, text) {
+  const data = {
+    productId,
+    userId: user.uid,
+    userName: String(userName || "Khách").slice(0, 60),
+    question: String(text).trim().slice(0, 500),
+    answer: "",
+    createdAt: Date.now(),
+  };
+  if (data.question.length < 5) throw new Error("Câu hỏi cần ít nhất 5 ký tự.");
+  if (isFirebaseEnabled) {
+    await addDoc(collection(db, "questions"), data);
+    return;
+  }
+  lsSet(LS_QUESTIONS, [{ id: newId("hd"), ...data }, ...lsGet(LS_QUESTIONS, [])]);
+}
+
+export async function answerQuestion(id, answer) {
+  const data = { answer: String(answer).trim().slice(0, 1000), answeredAt: Date.now() };
+  if (isFirebaseEnabled) {
+    await updateDoc(doc(db, "questions", id), data);
+    return;
+  }
+  lsSet(LS_QUESTIONS, lsGet(LS_QUESTIONS, []).map((q) => (q.id === id ? { ...q, ...data } : q)));
+}
+
+export async function deleteQuestion(id) {
+  if (isFirebaseEnabled) {
+    await deleteDoc(doc(db, "questions", id));
+    return;
+  }
+  lsSet(LS_QUESTIONS, lsGet(LS_QUESTIONS, []).filter((q) => q.id !== id));
 }
 
 /* ===================== HỒ SƠ KHÁCH HÀNG ===================== */

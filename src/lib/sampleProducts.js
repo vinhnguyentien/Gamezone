@@ -1,9 +1,11 @@
-﻿// Dữ liệu mẫu. Giá chỉ mang tính minh họa.
+// Dữ liệu mẫu. Giá chỉ mang tính minh họa.
 // Ảnh: ảnh chụp từ Wikimedia Commons (xem imageCredits.js) hoặc ảnh minh họa tự vẽ
 // ở public/products/<id>.svg (tạo bằng scripts/generate-product-images.mjs).
 import { moreProducts } from "./moreProducts";
 import { extraProducts } from "./extraProducts";
 import { imageCredits } from "./imageCredits";
+import { partsProducts } from "./partsProducts";
+import { withExtras } from "./productExtras";
 
 const baseProducts = [
   // ---------- PC Gaming ----------
@@ -321,7 +323,10 @@ const baseProducts = [
 ];
 
 // Ảnh chụp thật (kèm nguồn) nếu có, nếu không thì dùng ảnh minh họa tự vẽ.
-export const sampleProducts = [...baseProducts, ...moreProducts, ...extraProducts].map((p) => {
+// addedAt: thứ tự nhập hàng (dùng cho sắp xếp "Mới nhất")
+const ALL = [...baseProducts, ...moreProducts, ...extraProducts, ...partsProducts].map((p, i) => ({ ...p, addedAt: 1_700_000_000_000 + i * 86_400_000 }));
+
+export const sampleProducts = withExtras(ALL).map((p) => {
   const credit = imageCredits[p.id];
   if (credit) {
     const { url, ...rest } = credit;

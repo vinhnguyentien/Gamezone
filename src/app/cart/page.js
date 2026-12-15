@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import ProductImage from "@/components/ProductImage";
@@ -30,7 +30,7 @@ export default function CartPage() {
       <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           {items.map((item) => (
-            <div key={item.id} className="card flex gap-4 p-4">
+            <div key={item.key} className="card flex gap-4 p-4">
               <Link
                 href={`/products/${item.id}`}
                 className="h-24 w-32 shrink-0 overflow-hidden rounded-xl border border-gray-100 bg-white p-1"
@@ -41,25 +41,33 @@ export default function CartPage() {
                 <Link href={`/products/${item.id}`} className="font-semibold hover:text-brand">
                   {item.name}
                 </Link>
-                <p className="font-bold text-price">{formatPrice(item.price)}</p>
+                {item.with && (
+                  <p className="text-xs font-semibold text-green-700">🎁 Mua kèm giá ưu đãi với “{item.withName}”</p>
+                )}
+                <p className="font-bold text-price">
+                  {formatPrice(item.price)}
+                  {item.basePrice > item.price && (
+                    <span className="ml-2 text-xs font-normal text-gray-400 line-through">{formatPrice(item.basePrice)}</span>
+                  )}
+                </p>
                 <div className="mt-auto flex items-center justify-between gap-2">
                   <div className="flex items-center rounded-lg border-2 border-gray-200 bg-white">
                     <button
-                      onClick={() => updateQty(item.id, item.qty - 1)}
+                      onClick={() => updateQty(item.key, item.qty - 1)}
                       className="px-3 py-1 font-bold hover:text-brand"
                     >
                       −
                     </button>
                     <span className="w-8 text-center font-semibold">{item.qty}</span>
                     <button
-                      onClick={() => updateQty(item.id, item.qty + 1)}
+                      onClick={() => updateQty(item.key, item.qty + 1)}
                       className="px-3 py-1 font-bold hover:text-brand"
                     >
                       +
                     </button>
                   </div>
                   <button
-                    onClick={() => removeItem(item.id)}
+                    onClick={() => removeItem(item.key)}
                     className="text-sm font-semibold text-brand-dark hover:underline"
                   >
                     Xóa

@@ -4,7 +4,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { HttpError } from "./http";
 import { adminDb } from "./firebaseAdmin";
 import { MAX_PENDING_ORDERS, shippingFor } from "../shop";
-import { applySale, warrantyFor } from "../sale";
+import { PricingError, flashUpdate, priceLines } from "../pricing";
 
 export { validateOrderInput } from "./validate";
 export { changeOrderStatus, getOwnOrder } from "./orderStatus";
@@ -24,22 +24,29 @@ export async function createOrder(user, input) {
   const orderRef = db.collection("orders").doc();
 
   await db.runTransaction(async (tx) => {
-    const refs = input.items.map((i) => db.collection("products").doc(i.id));
-    const snaps = await tx.getAll(...refs);
+    const ids = [...new Set(input.items.map((i) => i.id))];
+    const snaps = await tx.getAll(...ids.map((id) => db.collection("products").doc(id)));
+    const byId = Object.fromEntries(snaps.filter((s) => s.exists).map((s) => [s.id, s.data()]));
 
-    const lines = snaps.map((snap, idx) => {
-      const want = input.items[idx].qty;
-      if (!snap.exists) throw new HttpError(409, "Có sản phẩm không còn bán, vui lòng cập nhật giỏ hàng.");
-      // Giá đang áp dụng (đã tính khuyến mãi theo thời gian) – tính trên máy chủ
-      const p = applySale(snap.data());
-      if ((p.stock ?? 0) < want) throw new HttpError(409, `"${p.name}" chỉ còn ${p.stock ?? 0} sản phẩm.`);
-      return { id: snap.id, name: p.name, price: Number(p.price) || 0, qty: want, warranty: warrantyFor(p) };
-    });
-
+    // Giá (khuyến mãi, flash sale, mua kèm ưu đãi) và tồn kho đều tính lại trên máy chủ
+    let priced;
+    try {
+      priced = priceLines(input.items, byId);
+    } catch (err) {
+      if (err instanceof PricingError) throw new HttpError(409, err.message);
+      throw err;
+    }
+    const { lines, stockUse, flashUse } = priced;
     const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
     const shipping = shippingFor(subtotal);
 
-    lines.forEach((l, idx) => tx.update(refs[idx], { stock: FieldValue.increment(-l.qty) }));
+    for (const [id, qty] of stockUse) {
+      tx.update(db.collection("products").doc(id), {
+        stock: FieldValue.increment(-qty),
+        sold: FieldValue.increment(qty), // số đã bán – dùng cho sắp xếp "Bán chạy"
+        ...flashUpdate(byId[id], flashUse.get(id) ?? 0),
+      });
+    }
     tx.set(orderRef, {
       userId: user.uid,
       email: user.email,

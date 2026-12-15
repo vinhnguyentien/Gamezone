@@ -32,11 +32,25 @@ export function salePrice(price, sale) {
   return Math.max(Math.round(base * 0.1), base - off);
 }
 
+/**
+ * Flash sale giới hạn suất: sale.quota = số suất; product.saleSold = số đã bán trong đợt
+ * (máy chủ cộng khi tạo đơn, chỉ tính khi product.saleSoldKey trùng đợt hiện tại).
+ * Trả về null nếu đợt giảm giá không giới hạn suất.
+ */
+export function flashInfo(product) {
+  const quota = Math.floor(Number(product?.sale?.quota) || 0);
+  if (quota <= 0) return null;
+  const sold = product.saleSoldKey === saleKey(product.sale) ? Math.max(0, Number(product.saleSold) || 0) : 0;
+  return { quota, sold: Math.min(sold, quota), left: Math.max(0, quota - sold) };
+}
+
 /** Trả về sản phẩm với giá đang áp dụng; giá cũ (gạch ngang) = giá bán thường. */
 export function applySale(product, now = Date.now()) {
   if (!product) return product;
   const base = Number(product.price) || 0;
-  if (saleStatus(product.sale, now) !== "active") return { ...product, basePrice: base };
+  const flash = flashInfo(product);
+  // Hết suất flash sale thì trở về giá thường
+  if (saleStatus(product.sale, now) !== "active" || (flash && flash.left === 0)) return { ...product, basePrice: base };
   return {
     ...product,
     basePrice: base,
@@ -72,6 +86,10 @@ export function warrantyFor(product) {
     case "nintendo":
     case "phu-kien":
       return "12 tháng";
+    case "linh-kien":
+      return "36 tháng";
+    case "man-hinh":
+      return "24 tháng";
     case "dia-game":
       return "đổi đĩa lỗi trong 7 ngày";
     default:

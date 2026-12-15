@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <rect width="800" height="600" fill="#ffffff"/>
+  <circle cx="400" cy="315" r="235" fill="#fdecee"/>
+  <circle cx="400" cy="315" r="235" fill="none" stroke="#f9d3d8" stroke-width="2" stroke-dasharray="6 10"/>
+  <ellipse cx="400" cy="525" rx="210" ry="18" fill="#000" opacity=".07"/>
+  <defs><linearGradient id="scr2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2b9cff"/><stop offset="1" stop-color="#0a2a55"/></linearGradient></defs>
+    <path d="M150 140 Q400 110 650 140 L650 380 Q400 352 150 380 Z" fill="#1c1c1f"/>
+       <path d="M162 152 Q400 124 638 152 L638 366 Q400 340 162 366 Z" fill="url(#scr2)"/>
+    <path d="M190 340 L280 250 L340 310 L390 265 L610 340 Z" fill="#fff" opacity=".22"/>
+    <rect x="385" y="378" width="30" height="72" fill="#2c2c32"/>
+    <path d="M320 470 L480 470 L460 450 L340 450 Z" fill="#2c2c32"/>
+  <rect x="633" y="32" width="135" height="40" rx="20" fill="#e60012"/>
+  <text x="700.5" y="59" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#fff">Samsung</text>
+</svg>

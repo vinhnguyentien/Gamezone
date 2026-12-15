@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <rect width="800" height="600" fill="#ffffff"/>
+  <circle cx="400" cy="315" r="235" fill="#fdecee"/>
+  <circle cx="400" cy="315" r="235" fill="none" stroke="#f9d3d8" stroke-width="2" stroke-dasharray="6 10"/>
+  <ellipse cx="400" cy="525" rx="210" ry="18" fill="#000" opacity=".07"/>
+  <g>
+    <rect x="378" y="130" width="44" height="370" rx="10" fill="#1c1c1f"/>
+    <path d="M378 122 C330 140 312 200 314 310 C316 420 330 470 378 500 Z" fill="#f7f7f9" stroke="#d8d8de" stroke-width="3"/>
+    <path d="M422 122 C470 140 488 200 486 310 C484 420 470 470 422 500 Z" fill="#f7f7f9" stroke="#d8d8de" stroke-width="3"/>
+    <clipPath id="wings"><path d="M378 122 C330 140 312 200 314 310 C316 420 330 470 378 500 Z M422 122 C470 140 488 200 486 310 C484 420 470 470 422 500 Z"/></clipPath>
+    <g clip-path="url(#wings)"></g>
+    <rect x="320" y="400" width="54" height="8" rx="4" fill="#cfcfd6"/>
+    <rect x="392" y="150" width="16" height="16" rx="3" fill="#e60012"/>
+    <ellipse cx="400" cy="506" rx="70" ry="10" fill="#1c1c1f"/>
+  </g>
+  <rect x="672" y="32" width="96" height="40" rx="20" fill="#e60012"/>
+  <text x="720" y="59" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#fff">Sony</text>
+</svg>

@@ -1,4 +1,4 @@
-﻿// Tạo ảnh minh họa SVG cho sản phẩm mẫu, lưu vào public/products/<id>.svg
+// Tạo ảnh minh họa SVG cho sản phẩm mẫu, lưu vào public/products/<id>.svg
 // Chạy: node scripts/generate-product-images.mjs
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -204,6 +204,112 @@ function monitor() {
     <path d="M320 470 L480 470 L460 450 L340 450 Z" fill="#2c2c32"/>`;
 }
 
+
+/* ---------------- Linh kiện PC ---------------- */
+
+function cpu({ lid = "#c9ccd3", label = "CPU", accent = RED }) {
+  const pins = Array.from({ length: 9 }, (_, i) =>
+    `<rect x="${262 + i * 32}" y="150" width="8" height="22" fill="#d4a017"/><rect x="${262 + i * 32}" y="468" width="8" height="22" fill="#d4a017"/>
+     <rect x="230" y="${182 + i * 32}" width="22" height="8" fill="#d4a017"/><rect x="548" y="${182 + i * 32}" width="22" height="8" fill="#d4a017"/>`
+  ).join("");
+  return `${pins}
+    <rect x="250" y="170" width="300" height="300" rx="16" fill="#2f6f3e"/>
+    <rect x="290" y="210" width="220" height="220" rx="14" fill="${lid}" stroke="#9a9ea8" stroke-width="4"/>
+    <text x="400" y="315" text-anchor="middle" font-family="Arial" font-size="44" font-weight="800" fill="${accent}">${label}</text>
+    <rect x="330" y="340" width="140" height="10" rx="5" fill="#9a9ea8"/>
+    <rect x="350" y="362" width="100" height="10" rx="5" fill="#9a9ea8"/>`;
+}
+
+function mainboard({ pcb = "#1d2430", accent = RED }) {
+  return `<rect x="215" y="130" width="370" height="380" rx="14" fill="${pcb}" stroke="${DARK}" stroke-width="4"/>
+    <rect x="320" y="175" width="110" height="110" rx="8" fill="#9aa0aa"/><rect x="345" y="200" width="60" height="60" rx="6" fill="#6b7280"/>
+    ${[0, 1, 2, 3].map((i) => `<rect x="${458 + i * 22}" y="165" width="12" height="160" rx="3" fill="#0f141c" stroke="${accent}" stroke-width="2"/>`).join("")}
+    <rect x="240" y="160" width="60" height="140" rx="8" fill="#2b3340" stroke="${accent}" stroke-width="3"/>
+    <rect x="245" y="345" width="300" height="18" rx="4" fill="#0f141c" stroke="${accent}" stroke-width="2"/>
+    <rect x="245" y="410" width="300" height="14" rx="4" fill="#0f141c"/>
+    <rect x="460" y="440" width="90" height="50" rx="8" fill="#2b3340"/><circle cx="505" cy="465" r="14" fill="${accent}" opacity=".8"/>
+    <rect x="250" y="450" width="160" height="10" rx="4" fill="#3b4452"/>`;
+}
+
+function ramStick({ body = "#26262b", rgb = true, accent = RED }) {
+  const stick = (y) => `<g transform="translate(0 ${y})">
+    <rect x="190" y="0" width="420" height="90" rx="8" fill="${body}"/>
+    ${rgb ? `<rect x="190" y="0" width="420" height="16" rx="8" fill="${accent}"/>` : ""}
+    <path d="M215 40 L330 40 L350 70 L455 70" stroke="#55555e" stroke-width="6" fill="none"/>
+    <rect x="200" y="90" width="400" height="22" fill="#2f6f3e"/>
+    ${Array.from({ length: 24 }, (_, i) => `<rect x="${206 + i * 16.5}" y="96" width="9" height="16" fill="#d4a017"/>`).join("")}
+    <rect x="392" y="90" width="12" height="22" fill="#fdecee"/>
+  </g>`;
+  return stick(180) + stick(330);
+}
+
+function gpu({ body = "#2b2b30", fans = 2, accent = RED }) {
+  const w = fans === 3 ? 470 : 400;
+  const x0 = 400 - w / 2;
+  const fan = (cx) => `<circle cx="${cx}" cy="320" r="62" fill="#18181c" stroke="${accent}" stroke-width="4"/>
+    ${[0, 60, 120, 180, 240, 300].map((a) => `<path d="M${cx} 320 L${cx + 50 * Math.cos((a * Math.PI) / 180)} ${320 + 50 * Math.sin((a * Math.PI) / 180)}" stroke="#44444c" stroke-width="12" stroke-linecap="round"/>`).join("")}
+    <circle cx="${cx}" cy="320" r="16" fill="${accent}"/>`;
+  const centers = fans === 3 ? [400 - 150, 400, 400 + 150] : [400 - 95, 400 + 95];
+  return `<rect x="${x0}" y="225" width="${w}" height="190" rx="18" fill="${body}" stroke="${DARK}" stroke-width="4"/>
+    ${centers.map(fan).join("")}
+    <rect x="${x0 + 30}" y="415" width="${w - 120}" height="20" fill="#2f6f3e"/>
+    ${Array.from({ length: 14 }, (_, i) => `<rect x="${x0 + 40 + i * 16}" y="418" width="9" height="15" fill="#d4a017"/>`).join("")}
+    <rect x="${x0 - 22}" y="215" width="22" height="210" rx="4" fill="#9aa0aa"/>`;
+}
+
+function psu({ body = "#26262b", accent = RED }) {
+  return `<rect x="230" y="200" width="340" height="250" rx="16" fill="${body}" stroke="${DARK}" stroke-width="4"/>
+    <circle cx="400" cy="325" r="95" fill="#18181c" stroke="#44444c" stroke-width="6"/>
+    ${[0, 1, 2, 3, 4].map((i) => `<circle cx="400" cy="325" r="${20 + i * 17}" fill="none" stroke="#3a3a42" stroke-width="5"/>`).join("")}
+    <circle cx="400" cy="325" r="14" fill="${accent}"/>
+    <rect x="250" y="215" width="70" height="20" rx="6" fill="${accent}"/>
+    <rect x="500" y="420" width="50" height="16" rx="4" fill="#3a3a42"/>`;
+}
+
+function cooler({ aio = false, accent = RED }) {
+  if (aio) {
+    return `<rect x="210" y="150" width="380" height="110" rx="14" fill="#26262b" stroke="${DARK}" stroke-width="4"/>
+      ${[0, 1, 2].map((i) => `<circle cx="${275 + i * 125}" cy="205" r="44" fill="#18181c" stroke="${accent}" stroke-width="4"/><circle cx="${275 + i * 125}" cy="205" r="12" fill="${accent}"/>`).join("")}
+      <path d="M300 260 C300 340 360 330 360 380" stroke="#2c2c32" stroke-width="16" fill="none"/>
+      <path d="M340 260 C340 330 420 330 420 380" stroke="#2c2c32" stroke-width="16" fill="none"/>
+      <rect x="330" y="370" width="140" height="120" rx="22" fill="#26262b" stroke="${DARK}" stroke-width="4"/>
+      <circle cx="400" cy="430" r="42" fill="#101018"/><circle cx="400" cy="430" r="30" fill="${accent}" opacity=".85"/>`;
+  }
+  const fins = Array.from({ length: 16 }, (_, i) => `<rect x="250" y="${165 + i * 17}" width="300" height="7" rx="2" fill="#c9ccd3"/>`).join("");
+  return `${fins}
+    <rect x="280" y="160" width="10" height="300" fill="#b87333"/><rect x="330" y="160" width="10" height="300" fill="#b87333"/>
+    <rect x="460" y="160" width="10" height="300" fill="#b87333"/><rect x="510" y="160" width="10" height="300" fill="#b87333"/>
+    <rect x="330" y="200" width="140" height="210" rx="16" fill="#18181c" stroke="${accent}" stroke-width="4"/>
+    <circle cx="400" cy="305" r="56" fill="#26262b"/><circle cx="400" cy="305" r="14" fill="${accent}"/>
+    <rect x="320" y="460" width="160" height="24" rx="6" fill="#9aa0aa"/>`;
+}
+
+function ssd({ accent = RED }) {
+  return `<rect x="160" y="250" width="480" height="140" rx="10" fill="#1a1a1f"/>
+    <rect x="200" y="275" width="110" height="90" rx="6" fill="#33333b"/><rect x="330" y="275" width="110" height="90" rx="6" fill="#33333b"/>
+    <rect x="460" y="285" width="70" height="70" rx="6" fill="#44444c"/>
+    <rect x="160" y="250" width="480" height="20" rx="8" fill="${accent}"/>
+    <rect x="600" y="270" width="40" height="100" fill="#2f6f3e"/>
+    ${Array.from({ length: 6 }, (_, i) => `<rect x="${612}" y="${278 + i * 15}" width="20" height="8" fill="#d4a017"/>`).join("")}
+    <circle cx="175" cy="320" r="10" fill="#fdecee"/>`;
+}
+
+function monitorV({ a = RED, b = "#3a0710", curved = false, wide = false }) {
+  const x = wide ? 150 : 190;
+  const w = wide ? 500 : 420;
+  const screen = curved
+    ? `<path d="M${x} 140 Q400 110 ${x + w} 140 L${x + w} 380 Q400 352 ${x} 380 Z" fill="${DARK}"/>
+       <path d="M${x + 12} 152 Q400 124 ${x + w - 12} 152 L${x + w - 12} 366 Q400 340 ${x + 12} 366 Z" fill="url(#scr2)"/>`
+    : `<rect x="${x}" y="130" width="${w}" height="250" rx="12" fill="${DARK}"/>
+       <rect x="${x + 12}" y="142" width="${w - 24}" height="214" rx="4" fill="url(#scr2)"/>`;
+  return `<defs><linearGradient id="scr2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
+    ${screen}
+    <path d="M${x + 40} 340 L${x + 130} 250 L${x + 190} 310 L${x + 240} 265 L${x + w - 40} 340 Z" fill="#fff" opacity=".22"/>
+    <rect x="385" y="378" width="30" height="72" fill="#2c2c32"/>
+    <path d="M320 470 L480 470 L460 450 L340 450 Z" fill="#2c2c32"/>`;
+}
+
 /* ---------------- Khung ảnh chung ---------------- */
 
 function frame(brand, drawing) {
@@ -265,6 +371,39 @@ const items = {
   "keyboard-gpro-tkl": ["Logitech", keyboard()],
   "mouse-deathadder-v3": ["Razer", mouse()],
   "monitor-tuf-27": ["ASUS", monitor()],
+  // Linh kiện
+  "cpu-i5-14400f": ["Intel", cpu({ label: "i5", accent: "#0068b5" })],
+  "cpu-i7-14700k": ["Intel", cpu({ label: "i7", accent: "#0068b5" })],
+  "cpu-ryzen5-7600": ["AMD", cpu({ label: "R5", lid: "#d8dade" })],
+  "cpu-ryzen7-7800x3d": ["AMD", cpu({ label: "R7", lid: "#d8dade" })],
+  "main-b760m-ddr4": ["MSI", mainboard({})],
+  "main-z790-ddr5": ["ASUS", mainboard({ pcb: "#14141a", accent: "#ff2a3c" })],
+  "main-b650m-ddr5": ["Gigabyte", mainboard({ pcb: "#1b1f26", accent: "#ff8a00" })],
+  "main-b650-itx": ["ASUS", mainboard({ pcb: "#121216", accent: "#a259ff" })],
+  "ram-ddr4-16gb": ["Kingston", ramStick({ rgb: false })],
+  "ram-ddr5-32gb": ["G.SKILL", ramStick({ body: "#c9ccd3", accent: "#a259ff" })],
+  "ram-ddr5-64gb": ["Corsair", ramStick({ accent: "#ffcf3a" })],
+  "vga-rtx4060": ["Gigabyte", gpu({ accent: "#76b900" })],
+  "vga-rtx4070s": ["ASUS", gpu({ accent: "#76b900", body: "#33363d" })],
+  "vga-rx7800xt": ["AMD", gpu({ accent: RED, fans: 2, body: "#1f1f24" })],
+  "vga-rtx4080s": ["MSI", gpu({ accent: "#76b900", fans: 3 })],
+  "vga-rtx3060-used": ["MSI", gpu({ accent: "#9aa0aa" })],
+  "psu-650w-bronze": ["Cooler Master", psu({ accent: "#b87333" })],
+  "psu-850w-gold": ["Corsair", psu({ accent: "#ffcf3a" })],
+  "case-matx-mesh": ["Xigmatek", tower({ scale: 0.85, glow: "#00b2e3" })],
+  "case-atx-o11": ["Lian Li", tower({ body: "#f4f4f6", glow: "#a259ff" })],
+  "cooler-ak620": ["DeepCool", cooler({})],
+  "cooler-aio-360": ["NZXT", cooler({ aio: true, accent: "#a259ff" })],
+  "ssd-990-1tb": ["Samsung", ssd({})],
+  // Màn hình
+  "monitor-aoc-24g2": ["AOC", monitorV({ a: "#ff5b2e", b: "#4a1408" })],
+  "monitor-lg-27gr75q": ["LG", monitorV({ a: RED, b: "#2a0006" })],
+  "monitor-samsung-g5-32": ["Samsung", monitorV({ a: "#2b9cff", b: "#0a2a55", curved: true, wide: true })],
+  "monitor-asus-xg27acs": ["ASUS", monitorV({ a: "#ff2a3c", b: "#14141a" })],
+  "monitor-msi-oled-4k": ["MSI", monitorV({ a: "#a259ff", b: "#0b0b12", wide: true })],
+  // Hàng đã qua sử dụng
+  "ps5-slim-used": ["Sony", psConsole({})],
+  "laptop-tuf-f15-used": ["ASUS", laptop({ body: "#3a3d45", a: "#ffb400", b: "#3a2a00" })],
 };
 
 for (const [id, [brand, drawing]] of Object.entries(items)) {

@@ -199,9 +199,10 @@ export default function CheckoutPage() {
           <h2 className="text-xl font-bold">Đơn hàng ({items.length} sản phẩm)</h2>
           <ul className="space-y-2 text-sm">
             {items.map((i) => (
-              <li key={i.id} className="flex justify-between gap-2">
+              <li key={i.key} className="flex justify-between gap-2">
                 <span>
                   {i.name} <b>×{i.qty}</b>
+                  {i.with && <span className="block text-xs text-green-700">Mua kèm giá ưu đãi</span>}
                 </span>
                 <span className="shrink-0">{formatPrice(i.price * i.qty)}</span>
               </li>

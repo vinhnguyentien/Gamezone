@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <rect width="800" height="600" fill="#ffffff"/>
+  <circle cx="400" cy="315" r="235" fill="#fdecee"/>
+  <circle cx="400" cy="315" r="235" fill="none" stroke="#f9d3d8" stroke-width="2" stroke-dasharray="6 10"/>
+  <ellipse cx="400" cy="525" rx="210" ry="18" fill="#000" opacity=".07"/>
+  <defs><linearGradient id="scr2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff2a3c"/><stop offset="1" stop-color="#14141a"/></linearGradient></defs>
+    <rect x="190" y="130" width="420" height="250" rx="12" fill="#1c1c1f"/>
+       <rect x="202" y="142" width="396" height="214" rx="4" fill="url(#scr2)"/>
+    <path d="M230 340 L320 250 L380 310 L430 265 L570 340 Z" fill="#fff" opacity=".22"/>
+    <rect x="385" y="378" width="30" height="72" fill="#2c2c32"/>
+    <path d="M320 470 L480 470 L460 450 L340 450 Z" fill="#2c2c32"/>
+  <rect x="672" y="32" width="96" height="40" rx="20" fill="#e60012"/>
+  <text x="720" y="59" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#fff">ASUS</text>
+</svg>

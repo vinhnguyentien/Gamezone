@@ -34,7 +34,7 @@ export async function changeOrderStatus(user, orderId, status) {
 
     if (status === "cancelled") {
       for (const i of order.items) {
-        tx.update(db.collection("products").doc(i.id), { stock: FieldValue.increment(i.qty) });
+        tx.update(db.collection("products").doc(i.id), { stock: FieldValue.increment(i.qty), sold: FieldValue.increment(-i.qty) });
       }
     }
     tx.update(ref, { status, updatedAt: Date.now() });
@@ -52,7 +52,7 @@ export async function cancelOrderTx(ref, { reason }) {
     const order = snap.data();
     if (order.status !== "pending" || order.paymentStatus === "paid") return false;
     for (const i of order.items) {
-      tx.update(db.collection("products").doc(i.id), { stock: FieldValue.increment(i.qty) });
+      tx.update(db.collection("products").doc(i.id), { stock: FieldValue.increment(i.qty), sold: FieldValue.increment(-i.qty) });
     }
     tx.update(ref, { status: "cancelled", cancelReason: reason, updatedAt: Date.now() });
     return true;

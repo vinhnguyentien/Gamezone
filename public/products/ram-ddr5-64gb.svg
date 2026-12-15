@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <rect width="800" height="600" fill="#ffffff"/>
+  <circle cx="400" cy="315" r="235" fill="#fdecee"/>
+  <circle cx="400" cy="315" r="235" fill="none" stroke="#f9d3d8" stroke-width="2" stroke-dasharray="6 10"/>
+  <ellipse cx="400" cy="525" rx="210" ry="18" fill="#000" opacity=".07"/>
+  <g transform="translate(0 180)">
+    <rect x="190" y="0" width="420" height="90" rx="8" fill="#26262b"/>
+    <rect x="190" y="0" width="420" height="16" rx="8" fill="#ffcf3a"/>
+    <path d="M215 40 L330 40 L350 70 L455 70" stroke="#55555e" stroke-width="6" fill="none"/>
+    <rect x="200" y="90" width="400" height="22" fill="#2f6f3e"/>
+    <rect x="206" y="96" width="9" height="16" fill="#d4a017"/><rect x="222.5" y="96" width="9" height="16" fill="#d4a017"/><rect x="239" y="96" width="9" height="16" fill="#d4a017"/><rect x="255.5" y="96" width="9" height="16" fill="#d4a017"/><rect x="272" y="96" width="9" height="16" fill="#d4a017"/><rect x="288.5" y="96" width="9" height="16" fill="#d4a017"/><rect x="305" y="96" width="9" height="16" fill="#d4a017"/><rect x="321.5" y="96" width="9" height="16" fill="#d4a017"/><rect x="338" y="96" width="9" height="16" fill="#d4a017"/><rect x="354.5" y="96" width="9" height="16" fill="#d4a017"/><rect x="371" y="96" width="9" height="16" fill="#d4a017"/><rect x="387.5" y="96" width="9" height="16" fill="#d4a017"/><rect x="404" y="96" width="9" height="16" fill="#d4a017"/><rect x="420.5" y="96" width="9" height="16" fill="#d4a017"/><rect x="437" y="96" width="9" height="16" fill="#d4a017"/><rect x="453.5" y="96" width="9" height="16" fill="#d4a017"/><rect x="470" y="96" width="9" height="16" fill="#d4a017"/><rect x="486.5" y="96" width="9" height="16" fill="#d4a017"/><rect x="503" y="96" width="9" height="16" fill="#d4a017"/><rect x="519.5" y="96" width="9" height="16" fill="#d4a017"/><rect x="536" y="96" width="9" height="16" fill="#d4a017"/><rect x="552.5" y="96" width="9" height="16" fill="#d4a017"/><rect x="569" y="96" width="9" height="16" fill="#d4a017"/><rect x="585.5" y="96" width="9" height="16" fill="#d4a017"/>
+    <rect x="392" y="90" width="12" height="22" fill="#fdecee"/>
+  </g><g transform="translate(0 330)">
+    <rect x="190" y="0" width="420" height="90" rx="8" fill="#26262b"/>
+    <rect x="190" y="0" width="420" height="16" rx="8" fill="#ffcf3a"/>
+    <path d="M215 40 L330 40 L350 70 L455 70" stroke="#55555e" stroke-width="6" fill="none"/>
+    <rect x="200" y="90" width="400" height="22" fill="#2f6f3e"/>
+    <rect x="206" y="96" width="9" height="16" fill="#d4a017"/><rect x="222.5" y="96" width="9" height="16" fill="#d4a017"/><rect x="239" y="96" width="9" height="16" fill="#d4a017"/><rect x="255.5" y="96" width="9" height="16" fill="#d4a017"/><rect x="272" y="96" width="9" height="16" fill="#d4a017"/><rect x="288.5" y="96" width="9" height="16" fill="#d4a017"/><rect x="305" y="96" width="9" height="16" fill="#d4a017"/><rect x="321.5" y="96" width="9" height="16" fill="#d4a017"/><rect x="338" y="96" width="9" height="16" fill="#d4a017"/><rect x="354.5" y="96" width="9" height="16" fill="#d4a017"/><rect x="371" y="96" width="9" height="16" fill="#d4a017"/><rect x="387.5" y="96" width="9" height="16" fill="#d4a017"/><rect x="404" y="96" width="9" height="16" fill="#d4a017"/><rect x="420.5" y="96" width="9" height="16" fill="#d4a017"/><rect x="437" y="96" width="9" height="16" fill="#d4a017"/><rect x="453.5" y="96" width="9" height="16" fill="#d4a017"/><rect x="470" y="96" width="9" height="16" fill="#d4a017"/><rect x="486.5" y="96" width="9" height="16" fill="#d4a017"/><rect x="503" y="96" width="9" height="16" fill="#d4a017"/><rect x="519.5" y="96" width="9" height="16" fill="#d4a017"/><rect x="536" y="96" width="9" height="16" fill="#d4a017"/><rect x="552.5" y="96" width="9" height="16" fill="#d4a017"/><rect x="569" y="96" width="9" height="16" fill="#d4a017"/><rect x="585.5" y="96" width="9" height="16" fill="#d4a017"/>
+    <rect x="392" y="90" width="12" height="22" fill="#fdecee"/>
+  </g>
+  <rect x="633" y="32" width="135" height="40" rx="20" fill="#e60012"/>
+  <text x="700.5" y="59" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#fff">Corsair</text>
+</svg>

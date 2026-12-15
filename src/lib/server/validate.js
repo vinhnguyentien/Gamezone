@@ -14,14 +14,17 @@ export function validateOrderInput(body) {
   if (items.length === 0) throw new HttpError(400, "Giỏ hàng đang trống.");
   if (items.length > MAX_ITEMS_PER_ORDER) throw new HttpError(400, "Giỏ hàng có quá nhiều sản phẩm.");
 
+  // Gộp theo (mã sản phẩm, mua kèm với sản phẩm nào)
   const merged = new Map();
   for (const it of items) {
     const id = cleanText(it?.id, 100);
+    const withId = it?.with ? cleanText(it.with, 100) : "";
     const qty = Number(it?.qty);
-    if (!id || !Number.isInteger(qty) || qty < 1 || qty > MAX_QTY_PER_ITEM) {
+    if (!id || !Number.isInteger(qty) || qty < 1 || qty > MAX_QTY_PER_ITEM || withId === id) {
       throw new HttpError(400, `Số lượng mỗi sản phẩm phải từ 1 đến ${MAX_QTY_PER_ITEM}.`);
     }
-    merged.set(id, (merged.get(id) ?? 0) + qty);
+    const key = `${id}|${withId}`;
+    merged.set(key, (merged.get(key) ?? 0) + qty);
   }
 
   const customer = {
@@ -37,5 +40,12 @@ export function validateOrderInput(body) {
   const paymentMethod = PAYMENT_METHODS.includes(body?.paymentMethod) ? body.paymentMethod : null;
   if (!paymentMethod) throw new HttpError(400, "Phương thức thanh toán không hợp lệ.");
 
-  return { items: [...merged].map(([id, qty]) => ({ id, qty })), customer, paymentMethod };
+  return {
+    items: [...merged].map(([key, qty]) => {
+      const [id, withId] = key.split("|");
+      return withId ? { id, qty, with: withId } : { id, qty };
+    }),
+    customer,
+    paymentMethod,
+  };
 }

@@ -13,6 +13,7 @@ import {
   notifySale,
   saveProduct,
   seedProducts,
+  syncSampleProducts,
   updateOrderStatus,
 } from "@/lib/store";
 import { useProducts } from "@/lib/useProducts";
@@ -96,7 +97,34 @@ const EMPTY = {
   saleValue: "",
   saleStart: "",
   saleEnd: "",
+  saleQuota: "",
+  giftsText: "",
+  bundlesText: "",
+  imagesText: "",
+  video: "",
+  partText: "",
 };
+
+// "type=cpu; socket=AM5; tdp=120" <-> { type: "cpu", socket: "AM5", tdp: 120 } (thông số cho trang Build PC)
+function partToText(part) {
+  if (!part) return "";
+  return Object.entries(part)
+    .map(([k, v]) => `${k}=${Array.isArray(v) ? v.join(",") : v}`)
+    .join("; ");
+}
+function textToPart(text) {
+  const part = {};
+  for (const pair of text.split(";")) {
+    const [k, ...rest] = pair.split("=");
+    const key = k?.trim();
+    const value = rest.join("=").trim();
+    if (!key || !value) continue;
+    if (["forms", "sockets"].includes(key)) part[key] = value.split(",").map((x) => x.trim()).filter(Boolean);
+    else part[key] = /^\d+$/.test(value) ? Number(value) : value;
+  }
+  return part.type ? part : null;
+}
+const lines = (text) => text.split("\n").map((x) => x.trim()).filter(Boolean);
 
 // Chuyển mốc thời gian (ms) <-> giá trị ô datetime-local theo giờ máy
 const toLocalInput = (ms) => (ms ? new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "");
@@ -109,6 +137,7 @@ function saleFromForm(f) {
     value: Number(f.saleValue) || 0,
     start: fromLocalInput(f.saleStart),
     end: fromLocalInput(f.saleEnd),
+    ...(Number(f.saleQuota) > 0 ? { quota: Math.floor(Number(f.saleQuota)) } : {}),
   };
 }
 
@@ -123,6 +152,12 @@ function toForm(p) {
     saleValue: p.sale?.value ?? "",
     saleStart: toLocalInput(p.sale?.start),
     saleEnd: toLocalInput(p.sale?.end),
+    saleQuota: p.sale?.quota ?? "",
+    giftsText: (p.gifts ?? []).join("\n"),
+    bundlesText: (p.bundles ?? []).map((b) => `${b.id}: ${b.discount}`).join("\n"),
+    imagesText: (p.images ?? []).join("\n"),
+    video: p.video ?? "",
+    partText: partToText(p.part),
   };
 }
 
@@ -147,6 +182,15 @@ function fromForm(f) {
     imageCredit: f.image.trim() === (f.originalImage ?? "") ? f.imageCredit ?? null : null,
     specs,
     sale: saleFromForm(f),
+    gifts: lines(f.giftsText).slice(0, 6),
+    bundles: lines(f.bundlesText)
+      .map((l) => l.split(":"))
+      .map(([id, discount]) => ({ id: id.trim(), discount: Number(String(discount ?? "").replace(/\D/g, "")) || 0 }))
+      .filter((b) => b.id && b.discount > 0)
+      .slice(0, 4),
+    images: lines(f.imagesText).filter((u) => /^(https:\/\/|\/)/.test(u)).slice(0, 8),
+    video: /^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//.test(f.video.trim()) ? f.video.trim() : "",
+    part: textToPart(f.partText),
   };
 }
 
@@ -250,6 +294,16 @@ function ProductsAdmin() {
     }
   }
 
+  async function onSync() {
+    try {
+      const r = await syncSampleProducts();
+      setMessage(`Đã thêm ${r.added} sản phẩm mới, bổ sung thông tin cho ${r.updated} sản phẩm (giá, tồn kho giữ nguyên).`);
+      reload();
+    } catch (err) {
+      setMessage("Lỗi: " + err.message);
+    }
+  }
+
   async function onSeed() {
     if (!confirm(`Nạp ${sampleProducts.length} sản phẩm mẫu? Sản phẩm mẫu đã có sẽ bị ghi đè (giá, tồn kho, ảnh trở về mặc định).`)) return;
     try {
@@ -270,8 +324,11 @@ function ProductsAdmin() {
         <button onClick={() => setForm({ ...EMPTY })} className="btn-primary">
           + Thêm sản phẩm
         </button>
+        <button onClick={onSync} className="btn-outline" title="Thêm sản phẩm mẫu còn thiếu, không ghi đè giá/tồn kho">
+          ➕ Nạp sản phẩm mới
+        </button>
         <button onClick={onSeed} className="btn-outline">
-          Nạp dữ liệu mẫu
+          Nạp lại toàn bộ dữ liệu mẫu
         </button>
         {message && <p className="text-sm font-semibold">{message}</p>}
       </div>
@@ -332,6 +389,21 @@ function ProductsAdmin() {
               placeholder={"CPU: Intel Core i5\nRAM: 16GB"}
               className="input font-mono"
             />
+          </Field>
+          <Field label="Quà tặng kèm (mỗi dòng 1 món)">
+            <textarea rows={3} value={form.giftsText} onChange={set("giftsText")} placeholder={"Balo gaming\nChuột không dây"} className="input" />
+          </Field>
+          <Field label="Mua kèm giá ưu đãi (mỗi dòng: mã sản phẩm: số tiền giảm)">
+            <textarea rows={3} value={form.bundlesText} onChange={set("bundlesText")} placeholder={"dualsense: 250000"} className="input font-mono" />
+          </Field>
+          <Field label="Ảnh phụ cho thư viện ảnh (mỗi dòng 1 link)">
+            <textarea rows={2} value={form.imagesText} onChange={set("imagesText")} placeholder="https://..." className="input" />
+          </Field>
+          <Field label="Video YouTube (không bắt buộc)">
+            <input value={form.video} onChange={set("video")} placeholder="https://www.youtube.com/watch?v=..." className="input" />
+          </Field>
+          <Field label="Thông số cho Build PC (chỉ với linh kiện)" className="md:col-span-2">
+            <input value={form.partText} onChange={set("partText")} placeholder="type=cpu; socket=AM5; tdp=120" className="input font-mono" />
           </Field>
           <label className="flex items-center gap-2 text-sm font-semibold">
             <input type="checkbox" checked={form.featured} onChange={set("featured")} className="accent-brand" />
@@ -493,6 +565,9 @@ function SaleFields({ form, set }) {
               <input type="datetime-local" value={form.saleEnd} onChange={set("saleEnd")} className="input" />
             </Field>
           </div>
+          <Field label="Flash sale: giới hạn số suất (để trống = không giới hạn)">
+            <input type="number" min="1" value={form.saleQuota} onChange={set("saleQuota")} className="input max-w-48" />
+          </Field>
           <p className="text-sm">
             Giá trong thời gian giảm: <b className="text-price">{formatPrice(preview)}</b>{" "}
             <span className="text-gray-400 line-through">{formatPrice(form.price)}</span>

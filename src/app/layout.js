@@ -1,10 +1,14 @@
-﻿import { Be_Vietnam_Pro } from "next/font/google";
+import { Be_Vietnam_Pro } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ChatBot from "@/components/ChatBot";
+import MiniCart from "@/components/MiniCart";
+import CompareBar from "@/components/CompareBar";
+import { ListsProvider } from "@/context/ListsContext";
+import { Suspense } from "react";
 
 const font = Be_Vietnam_Pro({
   variable: "--font-be-vietnam",
@@ -24,10 +28,16 @@ export default function RootLayout({ children }) {
       <body className="flex min-h-full flex-col font-sans">
         <AuthProvider>
           <CartProvider>
-            <Header />
-            <main className="flex-1">{children}</main>
-            <Footer />
-            <ChatBot />
+            <ListsProvider>
+              <Header />
+              <main className="flex-1">{children}</main>
+              <Footer />
+              <MiniCart />
+              <Suspense fallback={null}>
+                <CompareBar />
+              </Suspense>
+              <ChatBot />
+            </ListsProvider>
           </CartProvider>
         </AuthProvider>
       </body>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <rect width="800" height="600" fill="#ffffff"/>
+  <circle cx="400" cy="315" r="235" fill="#fdecee"/>
+  <circle cx="400" cy="315" r="235" fill="none" stroke="#f9d3d8" stroke-width="2" stroke-dasharray="6 10"/>
+  <ellipse cx="400" cy="525" rx="210" ry="18" fill="#000" opacity=".07"/>
+  <g transform="translate(400 320) scale(1) translate(-400 -320)">
+    <rect x="290" y="120" width="220" height="380" rx="18" fill="#f4f4f6" stroke="#1c1c1f" stroke-width="4"/>
+    <rect x="304" y="136" width="150" height="348" rx="10" fill="#101018"/>
+    <circle cx="350" cy="215" r="34" fill="#2a2a33" stroke="#a259ff" stroke-width="4"/>
+    <circle cx="350" cy="215" r="12" fill="#a259ff"/>
+    <rect x="396" y="180" width="7" height="70" rx="2" fill="#a259ff" opacity=".85"/><rect x="408" y="180" width="7" height="70" rx="2" fill="#a259ff" opacity=".85"/><rect x="420" y="180" width="7" height="70" rx="2" fill="#a259ff" opacity=".85"/><rect x="432" y="180" width="7" height="70" rx="2" fill="#a259ff" opacity=".85"/>
+    <rect x="314" y="300" width="130" height="38" rx="6" fill="#30303a"/>
+    <rect x="314" y="334" width="130" height="5" rx="2" fill="#a259ff"/>
+    <rect x="314" y="420" width="130" height="48" rx="6" fill="#24242c"/>
+    <circle cx="478" cy="210" r="20" fill="none" stroke="#a259ff" stroke-width="6"/>
+      <circle cx="478" cy="210" r="6" fill="#a259ff"/><circle cx="478" cy="290" r="20" fill="none" stroke="#a259ff" stroke-width="6"/>
+      <circle cx="478" cy="290" r="6" fill="#a259ff"/><circle cx="478" cy="370" r="20" fill="none" stroke="#a259ff" stroke-width="6"/>
+      <circle cx="478" cy="370" r="6" fill="#a259ff"/>
+    <rect x="465" y="150" width="26" height="8" rx="4" fill="#a259ff"/>
+    <rect x="300" y="496" width="40" height="10" rx="4" fill="#1c1c1f"/>
+    <rect x="460" y="496" width="40" height="10" rx="4" fill="#1c1c1f"/>
+  </g>
+  <rect x="633" y="32" width="135" height="40" rx="20" fill="#e60012"/>
+  <text x="700.5" y="59" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="700" fill="#fff">Lian Li</text>
+</svg>
