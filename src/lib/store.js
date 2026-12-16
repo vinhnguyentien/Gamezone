@@ -226,6 +226,24 @@ export async function getServerConfig() {
   }
 }
 
+const LS_ORDER_KEY = "gz_order_key";
+const ORDER_KEY_TTL = 10 * 60 * 1000;
+
+/**
+ * Mã chống đặt trùng (idempotency key) cho một lần đặt hàng.
+ * Cùng tài khoản + cùng giỏ + cùng thông tin trong 10 phút thì dùng lại mã cũ
+ * (bấm 2 lần, mạng lag gửi lại, tải lại trang, mở 2 tab), nên máy chủ chỉ tạo 1 đơn.
+ * Đổi giỏ hàng hoặc thông tin thì tạo mã mới.
+ */
+function orderRequestKey(uid, payload) {
+  const sig = JSON.stringify([uid, payload]);
+  const saved = lsGet(LS_ORDER_KEY, null);
+  if (saved?.sig === sig && Date.now() - saved.at < ORDER_KEY_TTL) return saved.key;
+  const key = crypto.randomUUID();
+  lsSet(LS_ORDER_KEY, { sig, key, at: Date.now() });
+  return key;
+}
+
 /**
  * Tạo đơn. Chỉ gửi mã sản phẩm + số lượng; giá, phí ship và tồn kho do máy chủ tính.
  * @param {{ user, items: {id,qty}[], customer, paymentMethod }} input
@@ -237,7 +255,9 @@ export async function createOrder({ user, items, customer, paymentMethod }) {
     paymentMethod,
   };
   if (isFirebaseEnabled) {
-    const { id } = await api("/api/orders", payload);
+    const key = orderRequestKey(user.uid, payload);
+    const { id } = await api("/api/orders", { ...payload, requestId: key });
+    localStorage.removeItem(LS_ORDER_KEY); // đặt xong: lần đặt sau dùng mã mới
     invalidateProducts();
     return id;
   }

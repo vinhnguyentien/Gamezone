@@ -11,7 +11,9 @@ export const POST = handle(async (request) => {
   await rateLimit(`order:${user.uid}`, 5, 10 * 60 * 1000); // tối đa 5 đơn / 10 phút
   const input = validateOrderInput(await readJson(request));
   await expireStaleVnpayOrders().catch((err) => console.error(err));
-  const id = await createOrder(user, input);
+  const { id, duplicate } = await createOrder(user, input);
+  // Yêu cầu gửi lại của cùng một lần đặt: trả về đơn cũ, không gửi tin cảm ơn lần nữa
+  if (duplicate) return json({ id, duplicate: true }, 200);
   // VNPay: chờ thanh toán xong mới gửi tin cảm ơn
   if (input.paymentMethod !== "vnpay") await notifyOrderThanks(id, "placed");
   return json({ id }, 201);

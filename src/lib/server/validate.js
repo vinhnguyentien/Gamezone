@@ -40,7 +40,14 @@ export function validateOrderInput(body) {
   const paymentMethod = PAYMENT_METHODS.includes(body?.paymentMethod) ? body.paymentMethod : null;
   if (!paymentMethod) throw new HttpError(400, "Phương thức thanh toán không hợp lệ.");
 
+  // Mã chống đặt trùng (idempotency key) do trình duyệt tạo; không bắt buộc để bản cũ vẫn chạy
+  const requestId = body?.requestId == null ? null : String(body.requestId);
+  if (requestId !== null && !/^[\w-]{16,64}$/.test(requestId)) {
+    throw new HttpError(400, "Mã yêu cầu không hợp lệ.");
+  }
+
   return {
+    requestId,
     items: [...merged].map(([key, qty]) => {
       const [id, withId] = key.split("|");
       return withId ? { id, qty, with: withId } : { id, qty };
