@@ -211,7 +211,11 @@ async function api(path, body) {
     body: JSON.stringify(body ?? {}),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Có lỗi xảy ra, vui lòng thử lại.");
+  if (!res.ok) {
+    const err = new Error(data.error || "Có lỗi xảy ra, vui lòng thử lại.");
+    err.code = data.code; // ví dụ "otp_required": máy chủ cần mã xác nhận
+    throw err;
+  }
   return data;
 }
 
@@ -244,11 +248,17 @@ function orderRequestKey(uid, payload) {
   return key;
 }
 
+/** Gửi lại mã xác nhận đặt hàng qua email (tài khoản email + mật khẩu). */
+export async function resendPurchaseCode() {
+  const { message } = await api("/api/orders/otp");
+  return message;
+}
+
 /**
  * Tạo đơn. Chỉ gửi mã sản phẩm + số lượng; giá, phí ship và tồn kho do máy chủ tính.
- * @param {{ user, items: {id,qty}[], customer, paymentMethod }} input
+ * @param {{ user, items: {id,qty}[], customer, paymentMethod, otp?: string }} input
  */
-export async function createOrder({ user, items, customer, paymentMethod }) {
+export async function createOrder({ user, items, customer, paymentMethod, otp }) {
   const payload = {
     items: items.map(({ id, qty, with: w }) => (w ? { id, qty, with: w } : { id, qty })),
     customer,
@@ -256,7 +266,7 @@ export async function createOrder({ user, items, customer, paymentMethod }) {
   };
   if (isFirebaseEnabled) {
     const key = orderRequestKey(user.uid, payload);
-    const { id } = await api("/api/orders", { ...payload, requestId: key });
+    const { id } = await api("/api/orders", { ...payload, requestId: key, ...(otp && { otp }) });
     localStorage.removeItem(LS_ORDER_KEY); // đặt xong: lần đặt sau dùng mã mới
     invalidateProducts();
     return id;

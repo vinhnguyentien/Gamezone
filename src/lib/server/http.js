@@ -3,9 +3,11 @@ import { ADMIN_EMAILS, isAdminConfigured } from "./firebaseAdmin";
 import { verifyIdToken } from "./verifyToken";
 
 export class HttpError extends Error {
-  constructor(status, message) {
+  /** @param {string} [code] mã lỗi cho trình duyệt xử lý riêng, ví dụ "otp_required" */
+  constructor(status, message, code) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -22,7 +24,7 @@ export function handle(fn) {
       }
       return await fn(request, ctx);
     } catch (err) {
-      if (err instanceof HttpError) return json({ error: err.message }, err.status);
+      if (err instanceof HttpError) return json({ error: err.message, ...(err.code && { code: err.code }) }, err.status);
       console.error(err);
       return json({ error: "Có lỗi xảy ra ở máy chủ, vui lòng thử lại." }, 500);
     }
@@ -40,6 +42,7 @@ export async function requireUser(request) {
       uid: decoded.uid,
       email: decoded.email ?? "",
       emailVerified: decoded.email_verified,
+      provider: decoded.provider,
       // Quản trị viên: email nằm trong danh sách VÀ đã được xác minh (chống đăng ký giả email quản trị)
       isAdmin: Boolean(
         decoded.email && decoded.email_verified && ADMIN_EMAILS.includes(decoded.email.toLowerCase())

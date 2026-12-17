@@ -8,7 +8,9 @@ import VerifyEmailNotice from "@/components/VerifyEmailNotice";
 import { useCart } from "@/context/CartContext";
 import { CHECKOUT_METHODS, formatPrice, PAYMENT_METHODS } from "@/lib/format";
 import { PHONE_RE, shippingFor } from "@/lib/shop";
-import { createOrder, createVnpayPayment, getProfile, getServerConfig, saveProfile } from "@/lib/store";
+import { createOrder, createVnpayPayment, getProfile, getServerConfig, resendPurchaseCode, saveProfile } from "@/lib/store";
+
+const OTP_ERRORS = ["otp_required", "otp_invalid", "otp_expired", "otp_cooldown"];
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -26,6 +28,11 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [doneId, setDoneId] = useState(null);
+  // Xác nhận đặt hàng bằng mã gửi qua email (máy chủ yêu cầu với tài khoản email + mật khẩu)
+  const [otpPrompt, setOtpPrompt] = useState(null);
+  const [otp, setOtp] = useState("");
+  const [resendMsg, setResendMsg] = useState("");
+  const [resending, setResending] = useState(false);
 
   // Phải đăng nhập mới đặt hàng được
   useEffect(() => {
@@ -59,7 +66,14 @@ export default function CheckoutPage() {
         address: form.address.trim(),
         note: form.note.trim(),
       };
-      const id = await createOrder({ user, items, customer, paymentMethod: form.paymentMethod });
+      const id = await createOrder({
+        user,
+        items,
+        customer,
+        paymentMethod: form.paymentMethod,
+        otp: otpPrompt ? otp : undefined,
+      });
+      setOtpPrompt(null);
       if (remember) saveProfile(user.uid, customer).catch(() => {});
       clearCart();
       if (form.paymentMethod === "vnpay") {
@@ -69,9 +83,28 @@ export default function CheckoutPage() {
       window.dispatchEvent(new Event("gz-notifications"));
       setDoneId(id);
     } catch (err) {
-      setError("Không đặt được hàng: " + err.message);
+      if (OTP_ERRORS.includes(err.code)) {
+        setOtpPrompt(err.message);
+        setResendMsg("");
+        if (err.code === "otp_invalid" || err.code === "otp_expired") setOtp("");
+      } else {
+        setError("Không đặt được hàng: " + err.message);
+      }
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function onResend() {
+    setResending(true);
+    setResendMsg("");
+    try {
+      setResendMsg(await resendPurchaseCode());
+      setOtp("");
+    } catch (err) {
+      setResendMsg(err.message);
+    } finally {
+      setResending(false);
     }
   }
 
@@ -223,9 +256,41 @@ export default function CheckoutPage() {
             <span className="text-price">{formatPrice(total + shipping)}</span>
           </div>
           <p className="muted text-xs">Giá cuối cùng được máy chủ kiểm tra lại khi đặt hàng.</p>
+          {otpPrompt && (
+            <div className="space-y-2 rounded-lg border-2 border-brand bg-white p-3 text-sm">
+              <p className="font-semibold">🔒 Xác nhận đặt hàng</p>
+              <p>{otpPrompt}</p>
+              <input
+                required
+                autoFocus
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                placeholder="Mã 6 số"
+                aria-label="Mã xác nhận 6 số"
+                className="input text-center text-lg font-bold tracking-[0.5em]"
+              />
+              <div className="flex items-center justify-between gap-2">
+                <button type="button" onClick={onResend} disabled={resending} className="font-semibold text-brand underline">
+                  {resending ? "Đang gửi..." : "Gửi lại mã"}
+                </button>
+                <span className="muted text-xs">Xác nhận 1 lần, mua tiếp trong 1 giờ không cần mã</span>
+              </div>
+              {resendMsg && <p className="muted text-xs">{resendMsg}</p>}
+            </div>
+          )}
           {error && <p className="text-sm font-semibold text-brand-dark">{error}</p>}
           <button disabled={submitting} className="btn-primary w-full">
-            {submitting ? "Đang xử lý..." : form.paymentMethod === "vnpay" ? "Đặt hàng và thanh toán" : "Đặt hàng"}
+            {submitting
+              ? "Đang xử lý..."
+              : otpPrompt
+                ? "Xác nhận và đặt hàng"
+                : form.paymentMethod === "vnpay"
+                  ? "Đặt hàng và thanh toán"
+                  : "Đặt hàng"}
           </button>
         </aside>
       </form>

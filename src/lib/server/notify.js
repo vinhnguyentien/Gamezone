@@ -44,6 +44,28 @@ async function sendEmail(to, { title, body, link }) {
   return true;
 }
 
+/** Gửi mã xác nhận đặt hàng (6 chữ số). Lỗi gửi được ném ra để báo cho khách. */
+export async function sendPurchaseCodeEmail(to, code, minutes) {
+  if (!isEmailConfigured || !to) throw new Error("Chưa cấu hình email");
+  const title = `Mã xác nhận đặt hàng: ${code}`;
+  const note = `Mã có hiệu lực trong ${minutes} phút. Không chia sẻ mã này cho bất kỳ ai, kể cả nhân viên cửa hàng. Nếu bạn không đặt hàng, hãy bỏ qua email này và đổi mật khẩu.`;
+  await mailer().sendMail({
+    from: `"GameZone" <${GMAIL_USER}>`,
+    to,
+    subject: title,
+    text: `Mã xác nhận đặt hàng của bạn là: ${code}\n\n${note}\n\n(Đây chỉ là một đồ án thực tập, không phải cửa hàng thật.)`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #eee;border-radius:12px;overflow:hidden">
+  <div style="background:#e11d48;color:#fff;padding:16px 20px;font-size:20px;font-weight:bold">GAMEZONE</div>
+  <div style="padding:20px;color:#222;line-height:1.6">
+    <p>Mã xác nhận đặt hàng của bạn là:</p>
+    <p style="font-size:32px;font-weight:bold;letter-spacing:8px;margin:8px 0">${escapeHtml(code)}</p>
+    <p>${escapeHtml(note)}</p>
+    <p style="color:#888;font-size:12px">Đây chỉ là một đồ án thực tập, không phải cửa hàng thật.</p>
+  </div>
+</div>`,
+  });
+}
+
 /** Báo cho quản trị viên qua email (khách cần gặp nhân viên, để lại số điện thoại...). */
 export async function notifyAdmin({ title, body, link }) {
   const to = (process.env.NEXT_PUBLIC_ADMIN_EMAILS || "").split(",")[0]?.trim();

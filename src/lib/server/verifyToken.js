@@ -19,5 +19,11 @@ export async function verifyIdToken(token) {
   if (typeof payload.auth_time === "number" && payload.auth_time * 1000 > Date.now() + 5 * 60 * 1000) {
     throw new Error("Thời điểm đăng nhập không hợp lệ");
   }
-  return { uid: payload.sub, email: payload.email ?? "", email_verified: Boolean(payload.email_verified) };
+  return {
+    uid: payload.sub,
+    email: payload.email ?? "",
+    email_verified: Boolean(payload.email_verified),
+    // Cách đăng nhập của phiên này: "password" (email + mật khẩu), "google.com"...
+    provider: payload.firebase?.sign_in_provider ?? "",
+  };
 }

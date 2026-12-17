@@ -46,8 +46,12 @@ export function validateOrderInput(body) {
     throw new HttpError(400, "Mã yêu cầu không hợp lệ.");
   }
 
+  // Mã xác nhận đặt hàng khách nhập từ email (nếu có)
+  const otp = body?.otp == null ? null : String(body.otp).trim().slice(0, 10) || null;
+
   return {
     requestId,
+    otp,
     items: [...merged].map(([key, qty]) => {
       const [id, withId] = key.split("|");
       return withId ? { id, qty, with: withId } : { id, qty };
