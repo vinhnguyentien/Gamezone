@@ -51,3 +51,14 @@ body {
     @apply bg-slate-700;
   }
 }
+
+/* In hóa đơn: trang nào có .print-area thì khi in chỉ còn phần đó (ẩn đầu trang, chân trang, chatbot...) */
+@media print {
+  @page { margin: 12mm; }
+  body:has(.print-area) * { visibility: hidden; }
+  body:has(.print-area) .print-area,
+  body:has(.print-area) .print-area * { visibility: visible; }
+  body:has(.print-area) .print-area { position: absolute; inset: 0 0 auto 0; border: none; padding: 0; }
+  .no-print { display: none !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

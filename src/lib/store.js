@@ -324,6 +324,19 @@ export async function getOrdersByUser(userId) {
     .sort(newestFirst);
 }
 
+/** Một đơn hàng (dùng cho trang hóa đơn). Luật Firestore chỉ cho chủ đơn hoặc quản trị viên đọc. */
+export async function getOrder(id) {
+  if (isFirebaseEnabled) {
+    try {
+      const snap = await getDoc(doc(db, "orders", id));
+      return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+    } catch {
+      return null; // không có quyền xem (đơn của người khác) -> coi như không tìm thấy
+    }
+  }
+  return lsGet(LS_ORDERS, []).find((o) => o.id === id) ?? null;
+}
+
 export async function getAllOrders() {
   if (isFirebaseEnabled) {
     const snap = await getDocs(collection(db, "orders"));

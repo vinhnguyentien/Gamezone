@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { formatDate, formatPrice, ORDER_STATUS, PAYMENT_METHODS, PAYMENT_STATUS } from "@/lib/format";
 
 export default function OrderCard({ order, children }) {
@@ -42,6 +43,9 @@ export default function OrderCard({ order, children }) {
         <div className="text-right">
           {order.shipping > 0 && <p className="muted text-xs">Gồm phí ship {formatPrice(order.shipping)}</p>}
           <p className="text-lg font-extrabold text-price">{formatPrice(order.total)}</p>
+          <Link href={`/orders/${encodeURIComponent(order.id)}/hoa-don`} className="text-xs font-semibold text-brand hover:underline">
+            🧾 Xem hóa đơn
+          </Link>
         </div>
       </div>
       {children}
