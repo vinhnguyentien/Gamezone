@@ -23,13 +23,16 @@ import { describeSale, salePrice, saleStatus, VIP_MIN_ORDERS, VIP_MIN_SPENT } fr
 import CustomersAdmin from "./CustomersAdmin";
 import ReportsAdmin from "./ReportsAdmin";
 import SupportAdmin from "./SupportAdmin";
+import RepairsAdmin from "./RepairsAdmin";
 import VerifyEmailNotice from "@/components/VerifyEmailNotice";
 
 export default function AdminPage() {
   const { user, isAdmin, isAdminEmail, loading } = useAuth();
   // Mở sẵn tab theo địa chỉ (/admin?tab=support – link trong email báo khách cần hỗ trợ)
   const [tab, setTab] = useState(() =>
-    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "support" ? "support" : "products"
+    typeof window !== "undefined" && ["support", "repairs"].includes(new URLSearchParams(window.location.search).get("tab"))
+      ? new URLSearchParams(window.location.search).get("tab")
+      : "products"
   );
 
   if (loading) return <p className="p-10 text-center">Đang tải...</p>;
@@ -64,6 +67,7 @@ export default function AdminPage() {
           ["reports", "📊 Báo cáo"],
           ["customers", "👥 Khách hàng"],
           ["support", "💬 Hỗ trợ (chat)"],
+          ["repairs", "🛠️ Sửa chữa"],
         ].map(([key, label]) => (
           <button
             key={key}
@@ -80,6 +84,7 @@ export default function AdminPage() {
         {tab === "reports" && <ReportsAdmin />}
         {tab === "customers" && <CustomersAdmin />}
         {tab === "support" && <SupportAdmin />}
+        {tab === "repairs" && <RepairsAdmin />}
       </div>
     </div>
   );

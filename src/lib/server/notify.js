@@ -88,6 +88,15 @@ async function pushNotification({ userId, email, title, body, link }) {
   }
 }
 
+/** Thông báo cho một khách (mục Thông báo + email). Không bao giờ ném lỗi ra ngoài. */
+export async function notifyUser(message) {
+  try {
+    await pushNotification(message);
+  } catch (err) {
+    console.error("Không gửi được thông báo:", err);
+  }
+}
+
 /** Tin cảm ơn khi khách đặt hàng/thanh toán (kind = "placed" | "paid") hoặc đơn hoàn thành ("done"). */
 export async function notifyOrderThanks(orderId, kind) {
   try {

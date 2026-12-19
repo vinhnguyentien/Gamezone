@@ -29,7 +29,8 @@ export default function Page() {
         {
           h: "Cách đặt lịch",
           list: [
-            "Gọi hotline hoặc nhắn chatbox ở góc màn hình, chọn “Chuyển sang nhân viên tư vấn”.",
+            "Gửi yêu cầu trực tuyến tại trang “Sửa chữa & bảo hành” (/ho-tro-sua-chua): chọn lỗi, đính kèm ảnh/video, chọn ngày giờ.",
+            "Hoặc gọi hotline / nhắn chatbox ở góc màn hình, chọn “Chuyển sang nhân viên tư vấn”.",
             "Hẹn khung giờ phù hợp (8:00 – 21:00 các ngày trong tuần).",
             "Kỹ thuật viên đến đúng giờ, báo giá rõ ràng trước khi làm, thanh toán sau khi hoàn thành.",
           ],

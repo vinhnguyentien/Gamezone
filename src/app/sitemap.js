@@ -17,6 +17,7 @@ export default function sitemap() {
     "/tra-cuu-bao-hanh",
     "/thu-cu-doi-moi",
     "/dich-vu-tan-nha",
+    "/ho-tro-sua-chua",
     "/huong-dan-mua-hang",
     "/tra-gop",
     "/chinh-sach",

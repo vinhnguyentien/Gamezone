@@ -202,7 +202,7 @@ export async function syncSampleProducts() {
 /* ===================== ĐƠN HÀNG ===================== */
 
 /** Gọi API máy chủ kèm mã đăng nhập (ID token) của Firebase. */
-async function api(path, body) {
+export async function api(path, body) {
   const token = await auth.currentUser?.getIdToken();
   if (!token) throw new Error("Bạn cần đăng nhập.");
   const res = await fetch(path, {

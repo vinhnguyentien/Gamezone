@@ -131,6 +131,34 @@ service cloud.firestore {
       allow create, delete: if false;
     }
 
+    // Yêu cầu sửa chữa / bảo hành: chỉ máy chủ tạo và cập nhật (giá dự kiến, trạng thái, báo giá).
+    // Khách chỉ đọc yêu cầu của mình; quản trị viên đọc tất cả.
+    match /repairs/{repairId} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow write: if false;
+
+      // Ảnh/video đính kèm, cắt thành từng mảnh ≤ 900 KB (mã mảnh = <số thứ tự file>_<số thứ tự mảnh>).
+      // Chủ yêu cầu chỉ được tải lên trong 1 giờ đầu, đúng số file và số mảnh máy chủ đã ghi nhận,
+      // mỗi mảnh ghi 1 lần (không sửa/xóa) -> không thể tải lên quá dung lượng cho phép.
+      match /chunks/{chunkId} {
+        function repair() {
+          return get(/databases/$(database)/documents/repairs/$(repairId)).data;
+        }
+        allow read: if signedIn() && (repair().userId == request.auth.uid || isAdmin());
+        allow create: if signedIn()
+          && repair().userId == request.auth.uid
+          && request.time.toMillis() - repair().createdAt < 3600000
+          && request.resource.data.keys().hasOnly(['m', 'p', 'bin'])
+          && request.resource.data.m is int && request.resource.data.p is int
+          && request.resource.data.m >= 0 && request.resource.data.m < repair().media.size()
+          && request.resource.data.p >= 0 && request.resource.data.p < repair().media[request.resource.data.m].chunks
+          && chunkId == string(request.resource.data.m) + '_' + string(request.resource.data.p)
+          && request.resource.data.bin is bytes
+          && request.resource.data.bin.size() <= 900000;
+        allow update, delete: if false;
+      }
+    }
+
     // Hồ sơ RIÊNG TƯ (SĐT, địa chỉ): chỉ chủ tài khoản đọc/ghi.
     match /users/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
