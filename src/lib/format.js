@@ -22,10 +22,13 @@ export const PAYMENT_METHODS = {
   cod: "Thanh toán khi nhận hàng (COD)",
   bank: "Chuyển khoản ngân hàng", // chỉ để hiển thị đơn cũ, không còn chọn được khi đặt hàng
   vnpay: "Thanh toán online qua VNPay (thẻ ATM, thẻ quốc tế, QR)",
+  qr: "Chuyển khoản quét mã QR (tự xác nhận)",
 };
 
 // Phương thức khách được chọn khi thanh toán (VNPay đã có chuyển khoản/quét QR, xác nhận tự động)
-export const CHECKOUT_METHODS = ["cod", "vnpay"];
+export const CHECKOUT_METHODS = ["cod", "vnpay", "qr"];
+// Phương thức trả trước online: chờ thanh toán xong mới gửi tin cảm ơn, quá hạn thì tự hủy
+export const PREPAID_METHODS = ["vnpay", "qr"];
 
 export const PAYMENT_STATUS = {
   unpaid: { label: "Chưa thanh toán", color: "bg-gray-100 text-gray-700" },

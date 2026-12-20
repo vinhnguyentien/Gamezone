@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { formatDate, formatPrice, ORDER_STATUS, PAYMENT_METHODS, PAYMENT_STATUS } from "@/lib/format";
+import { formatDate, formatPrice, ORDER_STATUS, PAYMENT_METHODS, PAYMENT_STATUS, PREPAID_METHODS } from "@/lib/format";
 
 export default function OrderCard({ order, children }) {
   const status = ORDER_STATUS[order.status] ?? ORDER_STATUS.pending;
-  const showPayment = order.paymentMethod === "vnpay" || order.paymentStatus === "paid";
+  const showPayment = PREPAID_METHODS.includes(order.paymentMethod) || order.paymentStatus === "paid";
   const pay = PAYMENT_STATUS[order.paymentStatus] ?? PAYMENT_STATUS.unpaid;
   return (
     <div id={`don-${order.id}`} className="card scroll-mt-40 p-5 target:ring-2 target:ring-brand">
@@ -37,6 +37,12 @@ export default function OrderCard({ order, children }) {
           <p>{order.customer.address}</p>
           {order.customer.note && <p>Ghi chú: {order.customer.note}</p>}
           <p>{PAYMENT_METHODS[order.paymentMethod]}</p>
+          {order.payCode && <p>Nội dung chuyển khoản: {order.payCode}</p>}
+          {order.paymentStatus !== "paid" && order.qrPaidAmount > 0 && (
+            <p className="font-semibold text-amber-700">
+              Đã nhận {formatPrice(order.qrPaidAmount)} qua QR, còn thiếu {formatPrice(order.total - order.qrPaidAmount)}
+            </p>
+          )}
           {order.cancelReason === "expired" && <p className="text-amber-700">Tự hủy do quá hạn thanh toán</p>}
           {order.needsRefund && <p className="font-semibold text-brand">⚠️ Đã trả tiền sau khi đơn bị hủy – cần hoàn tiền</p>}
         </div>

@@ -106,6 +106,8 @@ function Invoice() {
             </p>
             {order.paidAt && <p>Thanh toán lúc: {formatDate(order.paidAt)}</p>}
             {order.vnpayTransactionNo && <p>Mã giao dịch VNPay: {order.vnpayTransactionNo}</p>}
+            {order.payCode && <p>Nội dung chuyển khoản: {order.payCode}</p>}
+            {order.bankReference && <p>Mã giao dịch ngân hàng: {order.bankReference}</p>}
             <p>
               Trạng thái đơn: <b>{status.label}</b>
             </p>

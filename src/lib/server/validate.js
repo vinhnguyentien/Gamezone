@@ -2,7 +2,7 @@
 import { HttpError } from "./http";
 import { MAX_ITEMS_PER_ORDER, MAX_QTY_PER_ITEM, PHONE_RE } from "../shop";
 
-const PAYMENT_METHODS = ["cod", "vnpay"];
+const PAYMENT_METHODS = ["cod", "vnpay", "qr"];
 
 /** Đổi mọi khoảng trắng/xuống dòng thành 1 dấu cách, cắt bớt độ dài. */
 export function cleanText(value, max) {

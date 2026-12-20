@@ -4,6 +4,7 @@ import { notifyOrderThanks } from "@/lib/server/notify";
 import { rateLimit } from "@/lib/server/rateLimit";
 import { expireStaleVnpayOrders } from "@/lib/server/expire";
 import { requirePurchaseConfirmation } from "@/lib/server/purchaseOtp";
+import { PREPAID_METHODS } from "@/lib/format";
 
 // POST /api/orders – tạo đơn hàng (giá và tồn kho do máy chủ tính)
 export const POST = handle(async (request) => {
@@ -17,7 +18,7 @@ export const POST = handle(async (request) => {
   const { id, duplicate } = await createOrder(user, input);
   // Yêu cầu gửi lại của cùng một lần đặt: trả về đơn cũ, không gửi tin cảm ơn lần nữa
   if (duplicate) return json({ id, duplicate: true }, 200);
-  // VNPay: chờ thanh toán xong mới gửi tin cảm ơn
-  if (input.paymentMethod !== "vnpay") await notifyOrderThanks(id, "placed");
+  // VNPay / QR: chờ thanh toán xong mới gửi tin cảm ơn
+  if (!PREPAID_METHODS.includes(input.paymentMethod)) await notifyOrderThanks(id, "placed");
   return json({ id }, 201);
 });

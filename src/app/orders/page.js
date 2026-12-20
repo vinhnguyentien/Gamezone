@@ -7,6 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import OrderCard from "@/components/OrderCard";
 import { createVnpayPayment, getOrdersByUser, updateOrderStatus } from "@/lib/store";
 import { ORDER_HOLD_MINUTES } from "@/lib/shop";
+import { PREPAID_METHODS } from "@/lib/format";
 
 const PAYMENT_MESSAGES = {
   success: { text: "Thanh toán VNPay thành công! Cảm ơn bạn đã mua hàng.", cls: "bg-green-100 text-green-800" },
@@ -92,7 +93,7 @@ function Orders() {
         <div className="mt-6 space-y-4">
           {orders.map((o) => {
             const canCancel = o.status === "pending" && o.paymentStatus !== "paid";
-            const canPay = o.status === "pending" && o.paymentMethod === "vnpay" && o.paymentStatus !== "paid";
+            const canPay = o.status === "pending" && PREPAID_METHODS.includes(o.paymentMethod) && o.paymentStatus !== "paid";
             return (
               <OrderCard key={o.id} order={o}>
                 {(canCancel || canPay) && (
@@ -104,7 +105,12 @@ function Orders() {
                         nếu chưa thanh toán
                       </p>
                     )}
-                    {canPay && (
+                    {canPay && o.paymentMethod === "qr" && (
+                      <Link href={`/orders/${o.id}/thanh-toan`} className="btn-primary text-sm">
+                        Quét mã QR thanh toán
+                      </Link>
+                    )}
+                    {canPay && o.paymentMethod === "vnpay" && (
                       <button disabled={busy === o.id} onClick={() => payAgain(o)} className="btn-primary text-sm">
                         Thanh toán VNPay
                       </button>

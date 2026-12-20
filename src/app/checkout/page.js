@@ -25,6 +25,7 @@ export default function CheckoutPage() {
   });
   const [remember, setRemember] = useState(true);
   const [vnpayOn, setVnpayOn] = useState(false);
+  const [qrOn, setQrOn] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [doneId, setDoneId] = useState(null);
@@ -45,11 +46,14 @@ export default function CheckoutPage() {
     getProfile(user.uid)
       .then((p) => setForm((f) => ({ ...f, phone: f.phone || p.phone || "", address: f.address || p.address || "" })))
       .catch(() => {});
-    getServerConfig().then((c) => setVnpayOn(Boolean(c.vnpay)));
+    getServerConfig().then((c) => {
+      setVnpayOn(Boolean(c.vnpay));
+      setQrOn(Boolean(c.qr));
+    });
   }, [user]);
 
   const shipping = shippingFor(total);
-  const methods = CHECKOUT_METHODS.filter((k) => k !== "vnpay" || vnpayOn).map((k) => [k, PAYMENT_METHODS[k]]);
+  const methods = CHECKOUT_METHODS.filter((k) => (k !== "vnpay" || vnpayOn) && (k !== "qr" || qrOn)).map((k) => [k, PAYMENT_METHODS[k]]);
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -78,6 +82,10 @@ export default function CheckoutPage() {
       clearCart();
       if (form.paymentMethod === "vnpay") {
         window.location.assign(await createVnpayPayment(id));
+        return;
+      }
+      if (form.paymentMethod === "qr") {
+        router.push(`/orders/${id}/thanh-toan`);
         return;
       }
       window.dispatchEvent(new Event("gz-notifications"));
@@ -220,6 +228,12 @@ export default function CheckoutPage() {
               </label>
             ))}
           </div>
+          {form.paymentMethod === "qr" && (
+            <p className="rounded-lg border-2 border-gray-200 bg-gray-50 p-3 text-sm">
+              Sau khi đặt hàng, bạn sẽ thấy <b>mã VietQR có sẵn đúng số tiền và mã đơn</b>. Quét bằng app ngân hàng bất kỳ, đơn được
+              xác nhận tự động sau khi tiền vào tài khoản cửa hàng. Đây là <b>tiền thật</b>, mã có hiệu lực 28 phút.
+            </p>
+          )}
           {form.paymentMethod === "vnpay" && (
             <p className="rounded-lg border-2 border-gray-200 bg-gray-50 p-3 text-sm">
               Bạn sẽ được chuyển sang cổng <b>VNPay (môi trường thử nghiệm)</b> để thanh toán bằng thẻ test, không
@@ -288,7 +302,7 @@ export default function CheckoutPage() {
               ? "Đang xử lý..."
               : otpPrompt
                 ? "Xác nhận và đặt hàng"
-                : form.paymentMethod === "vnpay"
+                : form.paymentMethod === "vnpay" || form.paymentMethod === "qr"
                   ? "Đặt hàng và thanh toán"
                   : "Đặt hàng"}
           </button>

@@ -305,6 +305,11 @@ export async function createOrder({ user, items, customer, paymentMethod, otp })
   return created.id;
 }
 
+/** Thông tin chuyển khoản + mã VietQR của đơn chọn "Chuyển khoản QR" (máy chủ tạo). */
+export async function createQrPayment(orderId) {
+  return api("/api/qr/create", { orderId });
+}
+
 /** Lấy link thanh toán VNPay cho đơn (chỉ có khi dùng Firebase + máy chủ đã cấu hình). */
 export async function createVnpayPayment(orderId) {
   const { url } = await api("/api/vnpay/create", { orderId });

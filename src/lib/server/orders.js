@@ -6,6 +6,7 @@ import { HttpError } from "./http";
 import { adminDb } from "./firebaseAdmin";
 import { MAX_PENDING_ORDERS, shippingFor } from "../shop";
 import { PricingError, flashUpdate, priceLines } from "../pricing";
+import { isQrConfigured, newPayCode } from "./sepay";
 
 export { validateOrderInput } from "./validate";
 export { changeOrderStatus, getOwnOrder } from "./orderStatus";
@@ -21,6 +22,7 @@ function orderIdFor(uid, requestId) {
 /** @returns {Promise<{id: string, duplicate: boolean}>} */
 export async function createOrder(user, input) {
   const db = adminDb();
+  if (input.paymentMethod === "qr" && !isQrConfigured) throw new HttpError(503, "Cửa hàng chưa bật thanh toán QR.");
   const orderRef = input.requestId
     ? db.collection("orders").doc(orderIdFor(user.uid, input.requestId))
     : db.collection("orders").doc();
@@ -72,6 +74,7 @@ export async function createOrder(user, input) {
       shipping,
       total: subtotal + shipping,
       paymentMethod: input.paymentMethod,
+      ...(input.paymentMethod === "qr" && { payCode: newPayCode() }),
       paymentStatus: "unpaid",
       status: "pending",
       createdAt: Date.now(),
