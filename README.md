@@ -11,6 +11,28 @@ Công nghệ: **Next.js** (giao diện + định tuyến), **Firebase** (đăng 
 - Giỏ hàng (lưu trong trình duyệt), thanh toán COD / chuyển khoản
 - Đăng ký, đăng nhập, xem lịch sử đơn hàng
 - Trang quản trị: thêm/sửa/xóa sản phẩm, nạp dữ liệu mẫu, duyệt và đổi trạng thái đơn hàng, thống kê doanh thu
+- Phân quyền **Quản trị viên / Nhân viên** (xem mục "Phân quyền" bên dưới)
+
+## Phân quyền
+
+- **Quản trị viên**: email trong `NEXT_PUBLIC_ADMIN_EMAILS` (và trong `firestore.rules`), đã xác minh. Toàn quyền.
+- **Nhân viên**: quản trị viên vào **Quản trị → 👤 Nhân viên**, nhập email + tên hiển thị. Người đó đăng nhập bằng đúng
+  email ấy (đã xác minh) là vào được **Trang nhân viên**. Khóa / xóa có hiệu lực ngay, không cần deploy lại.
+
+| Chức năng | Quản trị viên | Nhân viên |
+|---|:-:|:-:|
+| Chat hỗ trợ khách (tiếp quản, trả lời, kết thúc) | ✅ | ✅ |
+| Đơn hàng: xem, chuyển Chờ xác nhận → Đang giao → Hoàn thành | ✅ | ✅ (chỉ đi tiếp, không lùi) |
+| Hủy đơn (hoàn kho) | ✅ | Chỉ đơn chưa thanh toán online |
+| Sửa chữa / bảo hành: xác nhận lịch, báo giá, nhắn khách | ✅ | ✅ |
+| Trả lời hỏi đáp sản phẩm | ✅ | ✅ |
+| Báo cáo doanh thu (có ô "tháng này") | ✅ | ✅ |
+| Sản phẩm, giá, giảm giá, nạp dữ liệu mẫu | ✅ | ❌ |
+| Danh sách khách hàng, xóa đánh giá / câu hỏi, quản lý nhân viên | ✅ | ❌ |
+
+Quyền được kiểm tra ở máy chủ (API) và Firestore rules, không chỉ ẩn nút. Luật chung nằm ở `src/lib/roles.js`.
+Chat: ai bấm "Tiếp quản" thì cuộc chat gắn tên người đó, người khác chỉ xem (muốn trả lời phải "Nhận lại").
+Đơn hàng và yêu cầu sửa chữa lưu lại ai đổi trạng thái, lúc nào.
 
 ## 1. Chạy trên máy (VS Code)
 
@@ -22,7 +44,7 @@ npm run dev      # mở http://localhost:3000
 ```
 
 Chưa cấu hình Firebase thì web chạy ở **chế độ demo**: dữ liệu lưu trong trình duyệt,
-đăng nhập bằng email bất kỳ (dùng `admin@gamezone.vn` để vào trang Quản trị).
+đăng nhập bằng email bất kỳ (dùng email quản trị trong `NEXT_PUBLIC_ADMIN_EMAILS`, mặc định `admin@gamezone.vn`, để vào trang Quản trị).
 
 ## 2. Kết nối Firebase
 

@@ -18,7 +18,7 @@ import { getNotifications } from "@/lib/store";
 export default function Header() {
   const { count, openDrawer } = useCart();
   const { wish } = useLists();
-  const { user, isAdmin, logout, profile } = useAuth();
+  const { user, isAdmin, isTeam, logout, profile } = useAuth();
   const [unread, setUnread] = useState(0);
 
   // Đếm thông báo chưa đọc (tải lại mỗi phút, khi quay lại tab, hoặc khi vừa đọc/đặt hàng xong)
@@ -71,9 +71,10 @@ export default function Header() {
         <SearchBar className="hidden flex-1 md:block" />
 
         <nav className="ml-auto flex items-center gap-5 text-xs font-semibold text-gray-700">
-          {isAdmin && (
+          {isTeam && (
             <Link href="/admin" className="flex flex-col items-center gap-0.5 hover:text-brand">
-              <span className="text-lg leading-none">⚙️</span>QUẢN TRỊ
+              <span className="text-lg leading-none">⚙️</span>
+              {isAdmin ? "QUẢN TRỊ" : "NHÂN VIÊN"}
             </Link>
           )}
           {user ? (

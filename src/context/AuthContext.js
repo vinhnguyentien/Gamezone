@@ -14,6 +14,8 @@ import {
 } from "firebase/auth";
 import { ADMIN_EMAILS, auth, isFirebaseEnabled } from "@/lib/firebase";
 import { createDefaultProfile, getPublicProfile, savePublicProfile } from "@/lib/profile";
+import { actorName, normalizeEmail } from "@/lib/roles";
+import { watchStaffMember } from "@/lib/staff";
 
 const AuthContext = createContext(null);
 const LS_USER = "gz_demo_user";
@@ -58,6 +60,14 @@ export function AuthProvider({ children }) {
       alive = false;
     };
   }, [user?.uid]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Kiểm tra email đang đăng nhập có phải nhân viên không (theo dõi liên tục: bị khóa thì mất quyền ngay)
+  const [staffCheck, setStaffCheck] = useState({ email: null, record: null });
+  useEffect(() => {
+    const email = normalizeEmail(user?.email);
+    if (!email || ADMIN_EMAILS.includes(email)) return;
+    return watchStaffMember(email, (record) => setStaffCheck({ email, record }));
+  }, [user?.email]);
 
   async function updatePublicProfile(changes) {
     const saved = await savePublicProfile(user.uid, { ...profile, ...changes });
@@ -171,8 +181,17 @@ export function AuthProvider({ children }) {
   }
 
   // Quản trị viên: email trong danh sách VÀ đã xác minh (máy chủ và Firestore rules cũng kiểm tra như vậy)
-  const isAdminEmail = Boolean(user && ADMIN_EMAILS.includes(user.email?.toLowerCase()));
+  const email = normalizeEmail(user?.email);
+  const isAdminEmail = Boolean(email && ADMIN_EMAILS.includes(email));
   const isAdmin = isAdminEmail && Boolean(user?.emailVerified);
+
+  // Nhân viên: email được quản trị viên thêm vào danh sách và đang hoạt động (cũng phải đã xác minh).
+  // Ẩn/hiện ở đây chỉ để giao diện gọn; quyền thật do máy chủ và Firestore rules kiểm tra.
+  const staffRecord = staffCheck.email === email ? staffCheck.record : null;
+  const roleLoading = Boolean(email && !isAdminEmail && staffCheck.email !== email);
+  const isStaffEmail = !isAdminEmail && Boolean(staffRecord?.active);
+  const isStaff = isStaffEmail && Boolean(user?.emailVerified);
+  const role = isAdmin ? "admin" : isStaff ? "staff" : null;
 
   return (
     <AuthContext.Provider
@@ -180,6 +199,13 @@ export function AuthProvider({ children }) {
         user,
         loading,
         isAdmin,
+        isStaff,
+        isTeam: isAdmin || isStaff,
+        isTeamEmail: isAdminEmail || isStaffEmail,
+        role,
+        roleLoading,
+        staffName: isStaff ? staffRecord.name : "",
+        teamName: role ? actorName(role, staffRecord?.name) : "",
         login,
         register,
         logout,

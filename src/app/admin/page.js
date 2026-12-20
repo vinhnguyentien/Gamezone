@@ -24,67 +24,73 @@ import CustomersAdmin from "./CustomersAdmin";
 import ReportsAdmin from "./ReportsAdmin";
 import SupportAdmin from "./SupportAdmin";
 import RepairsAdmin from "./RepairsAdmin";
+import StaffAdmin from "./StaffAdmin";
 import VerifyEmailNotice from "@/components/VerifyEmailNotice";
+import { ROLE_LABEL, staffStatusError, tabsFor } from "@/lib/roles";
 
 export default function AdminPage() {
-  const { user, isAdmin, isAdminEmail, loading } = useAuth();
+  const { user, isAdmin, isTeam, isTeamEmail, role, roleLoading, teamName, loading } = useAuth();
   // Mở sẵn tab theo địa chỉ (/admin?tab=support – link trong email báo khách cần hỗ trợ)
   const [tab, setTab] = useState(() =>
-    typeof window !== "undefined" && ["support", "repairs"].includes(new URLSearchParams(window.location.search).get("tab"))
-      ? new URLSearchParams(window.location.search).get("tab")
-      : "products"
+    typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("tab")
   );
 
-  if (loading) return <p className="p-10 text-center">Đang tải...</p>;
-  if (isAdminEmail && !isAdmin) {
+  if (loading || roleLoading) return <p className="p-10 text-center">Đang tải...</p>;
+  if (isTeamEmail && !isTeam) {
     return (
       <div className="px-4 py-16">
-        <VerifyEmailNotice reason="vào trang quản trị" />
+        <VerifyEmailNotice reason="vào trang quản lý cửa hàng" />
       </div>
     );
   }
-  if (!user || !isAdmin) {
+  if (!user || !isTeam) {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center">
         <div className="card p-8">
           <p className="text-5xl">🔒</p>
-          <h1 className="mt-3 text-xl font-bold">Chỉ quản trị viên mới vào được trang này</h1>
-          <Link href="/login?next=/admin" className="btn-primary mt-5">
-            Đăng nhập tài khoản quản trị
-          </Link>
+          <h1 className="mt-3 text-xl font-bold">Chỉ quản trị viên và nhân viên cửa hàng mới vào được trang này</h1>
+          {user ? (
+            <p className="muted mt-3 text-sm">
+              Tài khoản {user.email} chưa được cấp quyền. Nếu bạn là nhân viên, hãy nhờ quản trị viên thêm email này vào tab “Nhân viên”.
+            </p>
+          ) : (
+            <Link href="/login?next=/admin" className="btn-primary mt-5">
+              Đăng nhập tài khoản cửa hàng
+            </Link>
+          )}
         </div>
       </div>
     );
   }
 
+  // Chỉ hiện các tab vai trò này được dùng (máy chủ và Firestore rules cũng chặn nếu cố mở tab khác)
+  const { tabs, defaultTab } = tabsFor(role);
+  const current = tabs.some((t) => t.key === tab) ? tab : defaultTab;
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-8">
-      <h1 className="text-3xl font-extrabold">Trang quản trị</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-extrabold">{isAdmin ? "Trang quản trị" : "Trang nhân viên"}</h1>
+        <p className="rounded-full bg-gray-100 px-3 py-1 text-sm">
+          {isAdmin ? "👑" : "🧑‍💼"} <b>{ROLE_LABEL[role]}</b>
+          {!isAdmin && <> · tên hiển thị: <b>{teamName}</b></>}
+        </p>
+      </div>
       <div className="mt-4 flex flex-wrap gap-2">
-        {[
-          ["products", "📦 Sản phẩm"],
-          ["orders", "🧾 Đơn hàng"],
-          ["reports", "📊 Báo cáo"],
-          ["customers", "👥 Khách hàng"],
-          ["support", "💬 Hỗ trợ (chat)"],
-          ["repairs", "🛠️ Sửa chữa"],
-        ].map(([key, label]) => (
-          <button
-            key={key}
-            onClick={() => setTab(key)}
-            className={tab === key ? "btn-primary" : "btn-outline"}
-          >
+        {tabs.map(({ key, label }) => (
+          <button key={key} onClick={() => setTab(key)} className={current === key ? "btn-primary" : "btn-outline"}>
             {label}
           </button>
         ))}
       </div>
       <div className="mt-6">
-        {tab === "products" && <ProductsAdmin />}
-        {tab === "orders" && <OrdersAdmin />}
-        {tab === "reports" && <ReportsAdmin />}
-        {tab === "customers" && <CustomersAdmin />}
-        {tab === "support" && <SupportAdmin />}
-        {tab === "repairs" && <RepairsAdmin />}
+        {current === "products" && <ProductsAdmin />}
+        {current === "orders" && <OrdersAdmin />}
+        {current === "reports" && <ReportsAdmin />}
+        {current === "customers" && <CustomersAdmin />}
+        {current === "support" && <SupportAdmin />}
+        {current === "repairs" && <RepairsAdmin />}
+        {current === "staff" && <StaffAdmin />}
       </div>
     </div>
   );
@@ -605,6 +611,7 @@ function Field({ label, className = "", children }) {
 /* ===================== QUẢN LÝ ĐƠN HÀNG ===================== */
 
 function OrdersAdmin() {
+  const { isAdmin, role, teamName } = useAuth();
   const [orders, setOrders] = useState(null);
   const [filter, setFilter] = useState("all");
   const [error, setError] = useState("");
@@ -613,12 +620,17 @@ function OrdersAdmin() {
     getAllOrders().then(setOrders).catch((e) => setError(e.message));
   }, []);
 
+  // Nhân viên không chọn được trạng thái ngoài quyền (máy chủ cũng kiểm tra lại)
+  const blocked = (o, status) => (isAdmin || status === o.status ? "" : staffStatusError(o, status));
+
   async function changeStatus(id, status) {
     if (status === "cancelled" && !confirm("Hủy đơn này? Tồn kho sẽ được hoàn lại và không thể mở lại đơn.")) return;
     setError("");
     try {
-      await updateOrderStatus(id, status);
-      setOrders((list) => list.map((o) => (o.id === id ? { ...o, status } : o)));
+      const actor = { by: teamName, role };
+      await updateOrderStatus(id, status, actor);
+      const entry = { status, ...actor, at: timestamp() };
+      setOrders((list) => list.map((o) => (o.id === id ? { ...o, status, statusLog: [...(o.statusLog ?? []), entry] } : o)));
     } catch (err) {
       setError(err.message);
     }
@@ -656,29 +668,43 @@ function OrdersAdmin() {
       {shown.length === 0 ? (
         <p className="card p-6 text-center">Không có đơn hàng.</p>
       ) : (
-        shown.map((o) => (
-          <OrderCard key={o.id} order={o}>
-            <div className="mt-3 flex items-center gap-2 border-t-2 border-gray-100 pt-3 text-sm">
-              <span className="font-semibold">Khách: {o.email}</span>
-              <select
-                value={o.status}
-                disabled={o.status === "cancelled"}
-                onChange={(e) => changeStatus(o.id, e.target.value)}
-                className="input ml-auto w-auto"
-              >
-                {Object.entries(ORDER_STATUS).map(([key, s]) => (
-                  <option key={key} value={key}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </OrderCard>
-        ))
+        shown.map((o) => {
+          const last = o.statusLog?.at(-1);
+          return (
+            <OrderCard key={o.id} order={o}>
+              <div className="mt-3 flex flex-wrap items-center gap-2 border-t-2 border-gray-100 pt-3 text-sm">
+                <span className="font-semibold">Khách: {o.email}</span>
+                {last && (
+                  <span className="muted text-xs">
+                    · {ORDER_STATUS[last.status]?.label ?? last.status} bởi <b>{last.by}</b>
+                    {last.role && last.role !== "customer" && last.role !== "system" && ` (${ROLE_LABEL[last.role] ?? last.role})`} lúc{" "}
+                    {new Date(last.at).toLocaleString("vi-VN")}
+                  </span>
+                )}
+                <select
+                  value={o.status}
+                  disabled={o.status === "cancelled"}
+                  onChange={(e) => changeStatus(o.id, e.target.value)}
+                  className="input ml-auto w-auto"
+                >
+                  {Object.entries(ORDER_STATUS).map(([key, s]) => (
+                    <option key={key} value={key} disabled={Boolean(blocked(o, key))} title={blocked(o, key)}>
+                      {s.label}
+                      {blocked(o, key) ? " (chỉ quản trị viên)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </OrderCard>
+          );
+        })
       )}
     </div>
   );
 }
+
+// Thời điểm hiện tại (dùng trong xử lý sự kiện, không gọi khi vẽ giao diện)
+const timestamp = () => Date.now();
 
 function Stat({ label, value }) {
   return (

@@ -8,7 +8,7 @@ import { answerQuestion, askQuestion, deleteQuestion, getQuestions } from "@/lib
 
 /** Hỏi đáp về sản phẩm: khách hỏi, quản trị viên trả lời ngay trên trang. */
 export default function ProductQA({ productId }) {
-  const { user, isAdmin, profile } = useAuth();
+  const { user, isAdmin, isTeam, profile } = useAuth();
   const [list, setList] = useState(null);
   const [text, setText] = useState("");
   const [drafts, setDrafts] = useState({});
@@ -84,7 +84,7 @@ export default function ProductQA({ productId }) {
                 <p className="muted mt-2 text-xs">Đang chờ cửa hàng trả lời…</p>
               )}
               <div className="mt-2 flex flex-wrap gap-3 text-xs">
-                {isAdmin && (
+                {isTeam && (
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
@@ -95,7 +95,7 @@ export default function ProductQA({ productId }) {
                     <input
                       value={drafts[q.id] ?? q.answer ?? ""}
                       onChange={(e) => setDrafts({ ...drafts, [q.id]: e.target.value })}
-                      placeholder="Trả lời (quản trị viên)"
+                      placeholder="Trả lời (cửa hàng)"
                       className="input flex-1 text-sm"
                     />
                     <button disabled={busy} className="btn-outline text-xs">Lưu trả lời</button>

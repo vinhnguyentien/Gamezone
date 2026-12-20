@@ -4,6 +4,7 @@ import { HttpError } from "./http";
 import { adminDb } from "./firebaseAdmin";
 import { cleanText } from "./validate";
 import { notifyOrderThanks } from "./notify";
+import { staffStatusError } from "../roles";
 
 const STATUSES = ["pending", "shipping", "done", "cancelled"];
 
@@ -17,7 +18,13 @@ export async function changeOrderStatus(user, orderId, status) {
     if (!snap.exists) throw new HttpError(404, "Không tìm thấy đơn hàng.");
     const order = snap.data();
 
-    if (!user.isAdmin) {
+    if (user.isAdmin) {
+      // Quản trị viên: đổi được mọi trạng thái (trừ mở lại đơn đã hủy, kiểm tra bên dưới)
+    } else if (user.isStaff) {
+      // Nhân viên: chỉ chuyển đơn đi tiếp; hủy được đơn chưa thanh toán online (xem lib/roles.js)
+      const reason = order.status === status ? "" : staffStatusError(order, status);
+      if (reason) throw new HttpError(403, reason);
+    } else {
       // Khách chỉ tự hủy đơn của mình khi đơn còn chờ xác nhận và chưa thanh toán online
       if (order.userId !== user.uid || status !== "cancelled") {
         throw new HttpError(403, "Bạn không có quyền thực hiện thao tác này.");
@@ -37,7 +44,9 @@ export async function changeOrderStatus(user, orderId, status) {
         tx.update(db.collection("products").doc(i.id), { stock: FieldValue.increment(i.qty), sold: FieldValue.increment(-i.qty) });
       }
     }
-    tx.update(ref, { status, updatedAt: Date.now() });
+    const now = Date.now();
+    // Lịch sử: ai đổi trạng thái, lúc nào (chỉ lưu tên hiển thị, không lưu email nhân viên vì khách cũng đọc được đơn)
+    tx.update(ref, { status, updatedAt: now, statusLog: FieldValue.arrayUnion({ status, by: user.actorName, role: user.role, at: now }) });
     return true;
   });
   if (changed && status === "done") await notifyOrderThanks(ref.id, "done");
@@ -54,7 +63,13 @@ export async function cancelOrderTx(ref, { reason }) {
     for (const i of order.items) {
       tx.update(db.collection("products").doc(i.id), { stock: FieldValue.increment(i.qty), sold: FieldValue.increment(-i.qty) });
     }
-    tx.update(ref, { status: "cancelled", cancelReason: reason, updatedAt: Date.now() });
+    const now = Date.now();
+    tx.update(ref, {
+      status: "cancelled",
+      cancelReason: reason,
+      updatedAt: now,
+      statusLog: FieldValue.arrayUnion({ status: "cancelled", by: "Hệ thống", role: "system", at: now }),
+    });
     return true;
   });
 }

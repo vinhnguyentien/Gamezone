@@ -1,10 +1,11 @@
 "use client";
 
-// Tab "Sửa chữa" của quản trị viên: xem yêu cầu sửa chữa/bảo hành, ảnh/video khách gửi,
+// Tab "Sửa chữa" của quản trị viên / nhân viên: xem yêu cầu sửa chữa/bảo hành, ảnh/video khách gửi,
 // xác nhận lịch, báo giá và nhắn cho khách (khách nhận thông báo + email).
 import { useCallback, useEffect, useState } from "react";
 import { getAllRepairs, updateRepairRequest } from "@/lib/repairs";
 import { REPAIR_STATUS } from "@/lib/repair";
+import { ROLE_LABEL } from "@/lib/roles";
 import { RepairCard } from "@/app/ho-tro-sua-chua/RepairCenter";
 
 export default function RepairsAdmin() {
@@ -98,6 +99,12 @@ function RepairEditor({ repair, onSaved }) {
       <button onClick={save} disabled={busy} className="btn-primary">
         {busy ? "Đang lưu..." : "Lưu"}
       </button>
+      {repair.updatedBy && (
+        <p className="muted w-full text-xs">
+          Cập nhật gần nhất bởi <b>{repair.updatedBy.name}</b> ({ROLE_LABEL[repair.updatedBy.role] ?? repair.updatedBy.role}) lúc{" "}
+          {new Date(repair.updatedBy.at).toLocaleString("vi-VN")}
+        </p>
+      )}
       {msg && <p className="w-full text-right text-xs">{msg}</p>}
     </div>
   );

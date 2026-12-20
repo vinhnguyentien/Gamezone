@@ -19,6 +19,12 @@ function lastMonths(n) {
   });
 }
 
+/** Mã và tên tháng hiện tại, ví dụ { key: "2026-12", label: "Tháng 12/2026" } */
+function currentMonth() {
+  const d = new Date();
+  return { key: monthKey(d.getTime()), label: `Tháng ${d.getMonth() + 1}/${d.getFullYear()}` };
+}
+
 const short = (v) =>
   v >= 1e9 ? `${(v / 1e9).toFixed(1)} tỷ` : v >= 1e6 ? `${Math.round(v / 1e6)} tr` : v > 0 ? `${Math.round(v / 1e3)}k` : "0";
 
@@ -50,7 +56,21 @@ export default function ReportsAdmin() {
       }
     }
     const revenue = done.reduce((s, o) => s + o.total, 0);
+    // Tháng này: đơn đã hoàn thành (doanh thu thật) + tất cả đơn đặt trong tháng chưa hủy (kể cả đang xử lý)
+    const cur = currentMonth();
+    const placed = active.filter((o) => monthKey(o.createdAt) === cur.key);
+    const now = months[months.length - 1];
+    const prev = months[months.length - 2];
     return {
+      thisMonth: {
+        label: cur.label,
+        revenue: now.revenue,
+        doneCount: now.count,
+        placedCount: placed.length,
+        placedValue: placed.reduce((s, o) => s + o.total, 0),
+        // So với tháng trước (null nếu tháng trước chưa có doanh thu)
+        change: prev.revenue > 0 ? Math.round(((now.revenue - prev.revenue) / prev.revenue) * 100) : null,
+      },
       months,
       revenue,
       avg: done.length ? revenue / done.length : 0,
@@ -66,10 +86,38 @@ export default function ReportsAdmin() {
   const max = Math.max(...data.months.map((m) => m.revenue), 1);
   const best = data.months.reduce((a, b) => (b.revenue > a.revenue ? b : a));
 
+  const tm = data.thisMonth;
   return (
     <div className="space-y-6">
+      <section className="card border-2 border-brand/30 p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-bold">📅 {tm.label}</h2>
+          {tm.change !== null && (
+            <span className={`text-sm font-semibold ${tm.change >= 0 ? "text-green-700" : "text-brand-dark"}`}>
+              {tm.change >= 0 ? "▲" : "▼"} {Math.abs(tm.change)}% so với tháng trước
+            </span>
+          )}
+        </div>
+        <div className="mt-3 grid gap-4 sm:grid-cols-3">
+          <div>
+            <p className="muted text-sm">Đã bán được (đơn hoàn thành)</p>
+            <p className="text-3xl font-extrabold text-price">{formatPrice(tm.revenue)}</p>
+            <p className="muted text-xs">{tm.doneCount} đơn hoàn thành</p>
+          </div>
+          <div>
+            <p className="muted text-sm">Đơn đặt trong tháng (chưa hủy)</p>
+            <p className="text-3xl font-extrabold">{tm.placedCount}</p>
+            <p className="muted text-xs">Tổng giá trị {formatPrice(tm.placedValue)}, gồm cả đơn đang xử lý</p>
+          </div>
+          <div>
+            <p className="muted text-sm">Giá trị trung bình / đơn hoàn thành</p>
+            <p className="text-3xl font-extrabold">{formatPrice(tm.doneCount ? tm.revenue / tm.doneCount : 0)}</p>
+          </div>
+        </div>
+      </section>
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Tile label="Doanh thu (đơn hoàn thành)" value={formatPrice(data.revenue)} />
+        <Tile label="Tổng doanh thu từ trước đến nay" value={formatPrice(data.revenue)} />
         <Tile label="Đơn hoàn thành" value={data.doneCount} />
         <Tile label="Giá trị trung bình / đơn" value={formatPrice(data.avg)} />
         <Tile label="Đơn đang chờ xác nhận" value={data.byStatus.find((s) => s.key === "pending")?.count ?? 0} />

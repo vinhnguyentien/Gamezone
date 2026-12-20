@@ -10,7 +10,7 @@ import { amountInWords, invoiceNumber } from "@/lib/invoice";
 import { CONTACT } from "@/lib/contact";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
-// Hóa đơn bán hàng của một đơn. Chỉ chủ đơn hoặc quản trị viên xem được (luật Firestore kiểm tra).
+// Hóa đơn bán hàng của một đơn. Chỉ chủ đơn hoặc quản trị viên / nhân viên xem được (luật Firestore kiểm tra).
 // Nút "In / Lưu PDF" dùng hộp thoại in của trình duyệt; khi in chỉ còn phần hóa đơn (xem globals.css).
 export default function InvoicePage() {
   return (
@@ -23,7 +23,7 @@ export default function InvoicePage() {
 function Invoice() {
   const { id } = useParams();
   const router = useRouter();
-  const { user, loading, isAdmin } = useAuth();
+  const { user, loading, isTeam } = useAuth();
   const [order, setOrder] = useState(undefined); // undefined = đang tải, null = không có / không có quyền
 
   useEffect(() => {
@@ -56,7 +56,7 @@ function Invoice() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
-        <Link href={isAdmin && order.userId !== user.uid ? "/admin" : `/orders#don-${order.id}`} className="btn-outline text-sm">
+        <Link href={isTeam && order.userId !== user.uid ? "/admin?tab=orders" : `/orders#don-${order.id}`} className="btn-outline text-sm">
           ← Quay lại
         </Link>
         <button onClick={() => window.print()} className="btn-primary text-sm">

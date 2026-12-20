@@ -62,7 +62,8 @@ export default function AuthForm({ mode }) {
         {!isFirebaseEnabled && (
           <p className="rounded-lg border-2 border-gray-200 bg-white p-3 text-xs">
             Chế độ demo: nhập email bất kỳ là đăng nhập được, mật khẩu không được
-            kiểm tra. Dùng <b>admin@gamezone.vn</b> để vào trang Quản trị.
+            kiểm tra. Dùng <b>admin@gamezone.vn</b> để vào trang Quản trị; email được quản trị viên thêm ở tab
+            “Nhân viên” sẽ vào được trang nhân viên.
           </p>
         )}
         {!isLogin && !forgot && (

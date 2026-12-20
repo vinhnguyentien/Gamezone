@@ -21,6 +21,7 @@ import { sampleProducts } from "./sampleProducts";
 import { shippingFor } from "./shop";
 import { applySale, findVipCustomers, saleKey, saleMessage, saleStatus, thanksMessage, warrantyFor } from "./sale";
 import { flashUpdate, priceLines } from "./pricing";
+import { staffStatusError } from "./roles";
 
 const LS_PRODUCTS = "gz_products";
 const LS_ORDERS = "gz_orders";
@@ -329,7 +330,7 @@ export async function getOrdersByUser(userId) {
     .sort(newestFirst);
 }
 
-/** Một đơn hàng (dùng cho trang hóa đơn). Luật Firestore chỉ cho chủ đơn hoặc quản trị viên đọc. */
+/** Một đơn hàng (dùng cho trang hóa đơn). Luật Firestore chỉ cho chủ đơn hoặc quản trị viên / nhân viên đọc. */
 export async function getOrder(id) {
   if (isFirebaseEnabled) {
     try {
@@ -350,8 +351,11 @@ export async function getAllOrders() {
   return lsGet(LS_ORDERS, []).sort(newestFirst);
 }
 
-/** Đổi trạng thái đơn (admin) hoặc khách tự hủy ("cancelled"). Hủy thì hoàn tồn kho. */
-export async function updateOrderStatus(id, status) {
+/**
+ * Đổi trạng thái đơn (quản trị viên / nhân viên) hoặc khách tự hủy ("cancelled"). Hủy thì hoàn tồn kho.
+ * actor { by, role }: chỉ dùng ở chế độ demo để ghi lịch sử (bản thật do máy chủ ghi theo tài khoản đăng nhập).
+ */
+export async function updateOrderStatus(id, status, actor = { by: "Khách", role: "customer" }) {
   if (isFirebaseEnabled) {
     await api(`/api/orders/${encodeURIComponent(id)}/status`, { status });
     return;
@@ -360,6 +364,10 @@ export async function updateOrderStatus(id, status) {
   const order = orders.find((o) => o.id === id);
   if (!order || order.status === status) return;
   if (order.status === "cancelled") throw new Error("Đơn đã hủy thì không thể mở lại.");
+  if (actor.role === "staff") {
+    const reason = staffStatusError(order, status);
+    if (reason) throw new Error(reason);
+  }
   if (status === "cancelled") {
     lsSet(
       LS_PRODUCTS,
@@ -369,7 +377,8 @@ export async function updateOrderStatus(id, status) {
       })
     );
   }
-  lsSet(LS_ORDERS, orders.map((o) => (o.id === id ? { ...o, status } : o)));
+  const entry = { status, by: actor.by, role: actor.role, at: Date.now() };
+  lsSet(LS_ORDERS, orders.map((o) => (o.id === id ? { ...o, status, statusLog: [...(o.statusLog ?? []), entry] } : o)));
   invalidateProducts();
   if (status === "done") {
     const items = order.items.map((i) => ({ name: i.name, warranty: i.warranty ?? warrantyFor(i) }));
@@ -425,7 +434,7 @@ export async function deleteReview(id) {
 }
 
 /* ===================== HỎI ĐÁP SẢN PHẨM ===================== */
-// Khách đăng nhập đặt câu hỏi; chỉ quản trị viên được trả lời (Firestore rules kiểm tra).
+// Khách đăng nhập đặt câu hỏi; quản trị viên / nhân viên được trả lời (Firestore rules kiểm tra).
 
 const LS_QUESTIONS = "gz_questions";
 

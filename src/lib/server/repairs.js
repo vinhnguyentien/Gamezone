@@ -127,7 +127,7 @@ export async function createRepair(user, input) {
 
 const formatDay = (ymd) => ymd.split("-").reverse().join("/");
 
-/** Quản trị viên cập nhật trạng thái / báo giá / ghi chú; khách chỉ được tự hủy khi còn "Chờ xác nhận". */
+/** Quản trị viên / nhân viên cập nhật trạng thái / báo giá / ghi chú; khách chỉ được tự hủy khi còn "Chờ xác nhận". */
 export async function updateRepair(user, id, body) {
   const db = adminDb();
   const ref = db.collection("repairs").doc(String(id).slice(0, 40));
@@ -135,7 +135,7 @@ export async function updateRepair(user, id, body) {
   if (!snap.exists) throw new HttpError(404, "Không tìm thấy yêu cầu.");
   const repair = snap.data();
 
-  if (!user.isAdmin) {
+  if (!user.isTeam) {
     if (repair.userId !== user.uid) throw new HttpError(404, "Không tìm thấy yêu cầu.");
     if (body?.status !== "cancelled" || repair.status !== "new") {
       throw new HttpError(400, "Chỉ hủy được yêu cầu đang chờ xác nhận. Cần đổi lịch, vui lòng gọi hotline.");
@@ -148,10 +148,11 @@ export async function updateRepair(user, id, body) {
   const quote = body?.quote === null || body?.quote === "" || body?.quote === undefined ? null : Math.round(Number(body.quote));
   if (quote !== null && (!Number.isFinite(quote) || quote < 0 || quote > 100_000_000)) throw new HttpError(400, "Báo giá không hợp lệ.");
   const staffNote = String(body?.staffNote ?? "").trim().slice(0, 500);
-  await ref.update({ status, quote, staffNote, updatedAt: Date.now() });
-
   const changed = status !== repair.status || quote !== repair.quote || staffNote !== repair.staffNote;
   if (!changed) return;
+  const now = Date.now();
+  await ref.update({ status, quote, staffNote, updatedAt: now, updatedBy: { name: user.actorName, role: user.role, at: now } });
+
   const parts = [`Trạng thái: ${REPAIR_STATUS[status].label}.`];
   if (quote !== null) parts.push(`Báo giá sửa chữa: ${vnd(quote)}${repair.mode === "onsite" ? ` (+ ${vnd(repair.estimate.fee)} tiền công đến tận nơi)` : ""}.`);
   if (staffNote) parts.push(`Lời nhắn: ${staffNote}`);

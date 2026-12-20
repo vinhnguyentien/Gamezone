@@ -387,7 +387,9 @@ function Message({ m, byId }) {
   const items = (m.products ?? []).map((id) => byId[id]).filter(Boolean);
   return (
     <div className="max-w-[92%] space-y-2">
-      {m.role === "staff" && <p className="text-[11px] font-bold text-green-700">👤 Nhân viên {m.name ?? "GameZone"}</p>}
+      {m.role === "staff" && (
+        <p className="text-[11px] font-bold text-green-700">👤 {m.by === "admin" ? "Quản lý cửa hàng" : `Nhân viên ${m.name ?? "GameZone"}`}</p>
+      )}
       <div className={`w-fit whitespace-pre-line rounded-2xl rounded-bl-sm px-4 py-2 text-sm shadow-sm ${m.role === "staff" ? "bg-green-50" : "bg-white"}`}>
         {m.text}
       </div>

@@ -16,6 +16,18 @@ service cloud.firestore {
         && request.auth.token.email in ['vinhdiego123@gmail.com'];
     }
 
+    // Nhân viên: email đã xác minh, được quản trị viên thêm vào /staff và đang hoạt động
+    function isStaff() {
+      return signedIn() && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/staff/$(request.auth.token.email.lower()))
+        && get(/databases/$(database)/documents/staff/$(request.auth.token.email.lower())).data.active == true;
+    }
+
+    // Người của cửa hàng (quản trị viên hoặc nhân viên)
+    function isTeam() {
+      return isAdmin() || isStaff();
+    }
+
     // Sản phẩm: ai cũng xem được, chỉ quản trị viên được sửa.
     // (Tồn kho khi đặt/hủy đơn do máy chủ cập nhật bằng Admin SDK.)
     match /products/{productId} {
@@ -25,8 +37,9 @@ service cloud.firestore {
 
     // Đơn hàng: trình duyệt CHỈ được đọc. Tạo đơn, hủy đơn, đổi trạng thái, thanh toán
     // đều đi qua API máy chủ (/api/...) để giá và tồn kho không bị sửa từ phía khách.
+    // Nhân viên đọc được để xử lý đơn; đổi trạng thái vẫn đi qua máy chủ (máy chủ kiểm tra quyền nhân viên).
     match /orders/{orderId} {
-      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isTeam());
       allow write: if false;
     }
 
@@ -89,7 +102,7 @@ service cloud.firestore {
     }
 
     // Hỏi đáp sản phẩm: ai cũng xem; khách đăng nhập đặt câu hỏi (chưa có trả lời);
-    // chỉ quản trị viên được trả lời; người hỏi hoặc quản trị viên được xóa.
+    // quản trị viên hoặc nhân viên được trả lời; người hỏi hoặc quản trị viên được xóa.
     match /questions/{id} {
       allow read: if true;
       allow create: if signedIn()
@@ -102,7 +115,7 @@ service cloud.firestore {
         && request.resource.data.userName is string && request.resource.data.userName.size() <= 60
         && request.resource.data.answer == ''
         && request.resource.data.createdAt is int;
-      allow update: if isAdmin()
+      allow update: if isTeam()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer', 'answeredAt'])
         && request.resource.data.answer is string && request.resource.data.answer.size() <= 1000;
       allow delete: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
@@ -120,21 +133,27 @@ service cloud.firestore {
 
     // Cuộc trò chuyện với trợ lý AI: chỉ máy chủ tạo và ghi tin nhắn của khách/AI.
     // Mã cuộc trò chuyện là chuỗi ngẫu nhiên 24 ký tự chỉ trình duyệt của khách biết -> khách chỉ được
-    // ĐỌC ĐÚNG 1 cuộc theo mã (get), không được liệt kê (list). Quản trị viên xem tất cả và trả lời.
+    // ĐỌC ĐÚNG 1 cuộc theo mã (get), không được liệt kê (list). Quản trị viên / nhân viên xem tất cả và trả lời.
+    // assignee = người đang phụ trách cuộc chat; chỉ được tự nhận về mình (không gán hộ người khác).
     match /conversations/{id} {
       allow get: if true;
-      allow list: if isAdmin();
-      allow update: if isAdmin()
+      allow list: if isTeam();
+      allow update: if isTeam()
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['messages', 'status', 'staffUnread', 'updatedAt', 'lastText'])
-        && request.resource.data.status in ['bot', 'waiting', 'human', 'closed'];
+             .hasOnly(['messages', 'status', 'staffUnread', 'updatedAt', 'lastText', 'assignee'])
+        && request.resource.data.status in ['bot', 'waiting', 'human', 'closed']
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['assignee'])
+            || (request.resource.data.assignee.keys().hasOnly(['email', 'name'])
+                && request.resource.data.assignee.email == request.auth.token.email.lower()
+                && request.resource.data.assignee.name is string
+                && request.resource.data.assignee.name.size() <= 30));
       allow create, delete: if false;
     }
 
     // Yêu cầu sửa chữa / bảo hành: chỉ máy chủ tạo và cập nhật (giá dự kiến, trạng thái, báo giá).
-    // Khách chỉ đọc yêu cầu của mình; quản trị viên đọc tất cả.
+    // Khách chỉ đọc yêu cầu của mình; quản trị viên / nhân viên đọc tất cả.
     match /repairs/{repairId} {
-      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isTeam());
       allow write: if false;
 
       // Ảnh/video đính kèm, cắt thành từng mảnh ≤ 900 KB (mã mảnh = <số thứ tự file>_<số thứ tự mảnh>).
@@ -144,7 +163,7 @@ service cloud.firestore {
         function repair() {
           return get(/databases/$(database)/documents/repairs/$(repairId)).data;
         }
-        allow read: if signedIn() && (repair().userId == request.auth.uid || isAdmin());
+        allow read: if signedIn() && (repair().userId == request.auth.uid || isTeam());
         allow create: if signedIn()
           && repair().userId == request.auth.uid
           && request.time.toMillis() - repair().createdAt < 3600000
@@ -159,7 +178,24 @@ service cloud.firestore {
       }
     }
 
-    // Hồ sơ RIÊNG TƯ (SĐT, địa chỉ): chỉ chủ tài khoản đọc/ghi.
+    // Danh sách nhân viên (mã = email viết thường). Chỉ quản trị viên thêm / sửa / khóa / xóa,
+    // nên nhân viên không thể tự cấp quyền. Mỗi người chỉ đọc được bản ghi của chính email mình.
+    match /staff/{email} {
+      allow read: if isAdmin() || (signedIn() && request.auth.token.email.lower() == email);
+      allow create, update: if isAdmin()
+        && email == email.lower()
+        && email.matches('^[^@ /]+@[^@ /]+[.][^@ /]+$')
+        && request.resource.data.keys().hasOnly(['email', 'name', 'active', 'addedAt', 'updatedAt'])
+        && request.resource.data.email == email
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 30
+        && request.resource.data.active is bool
+        && request.resource.data.addedAt is int
+        && request.resource.data.updatedAt is int;
+      allow delete: if isAdmin();
+    }
+
+    // Hồ sơ RIÊNG TƯ (SĐT, địa chỉ): chỉ chủ tài khoản đọc/ghi (nhân viên cũng KHÔNG đọc được).
     match /users/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
       allow write: if signedIn() && request.auth.uid == uid
